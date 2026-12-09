@@ -1,0 +1,47 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "ChartSee",
+  "version": "1.1.1",
+  "identifier": "com.chartsee.desktop",
+  "build": {
+    "beforeBuildCommand": "",
+    "beforeDevCommand": "",
+    "devUrl": "http://127.0.0.1:8000",
+    "frontendDist": "../frontend"
+  },
+  "app": {
+    "security": {
+      "csp": "default-src 'self' http://127.0.0.1:8000 https://127.0.0.1:8000 tauri://localhost asset://localhost; img-src 'self' asset: https: data:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' https:"
+    },
+    "windows": [
+      {
+        "title": "ChartSee",
+        "width": 1400,
+        "height": 900,
+        "minWidth": 900,
+        "minHeight": 600
+      }
+    ]
+  },
+  "bundle": {
+    "active": true,
+    "category": "Finance",
+    "shortDescription": "ChartSee - Private, unlimited charting terminal with local MT5 bridge",
+    "longDescription": "ChartSee. Private, unlimited charting terminal. Local MT5 bridge for XM and HFM. Demo by default. No limits on indicators, charts, alerts. Free and open-source (MIT).",
+    "targets": "all",
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png",
+      "icons/32x32.png",
+      "icons/128x128.png"
+    ],
+    "resources": [
+      "bin/private-terminal-backend.exe"
+    ]
+  },
+  "plugins": {
+    "shell": {
+      "open": true
+    }
+  }
+}

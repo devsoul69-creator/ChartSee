@@ -1,0 +1,1 @@
+{"name": "private-terminal", "private": true, "scripts": {"tauri": "tauri"}, "type": "module", "version": "1.1.1", "dependencies": {"@tauri-apps/cli": "^2.13.0"}}

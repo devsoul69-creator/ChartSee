@@ -1,0 +1,630 @@
+*{box-sizing:border-box} html,body{margin:0;height:100%;background:#131722;color:#d1d4dc;font-family:-apple-system,"Segoe UI",Arial,sans-serif;font-size:13px}
+button,select,input,textarea{font-family:inherit}
+button{cursor:pointer}
+#app{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+/* HEADER - 48px */
+header{height:48px;flex:0 0 48px;display:flex;align-items:center;gap:8px;padding:0 12px;background:#131722;border-bottom:1px solid #2a2e39;flex-wrap:nowrap;overflow:hidden}
+.logo{font-weight:900;font-size:19px;color:#fff;white-space:nowrap} .logo span{color:#2962ff}
+.badge{background:#1e3a2a;color:#7ee2a0;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+select,input,button{background:#1e222d;color:#d1d4dc;border:1px solid #363c4e;border-radius:6px;padding:6px 8px;font-size:12px}
+button.active{background:#2962ff;color:#fff;border-color:#2962ff}
+button.buy{background:#089981;color:#fff} button.sell{background:#f23645;color:#fff} button.primary{background:#f5c518;color:#111;font-weight:800;border-color:#f5c518}
+.tfbar{display:flex;gap:3px} .tfbar button{padding:6px 7px}
+#health{font-size:11px;color:#787b86;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* WORKSPACE - flex row, no grid wrapping */
+#workspace{flex:1;display:flex;min-height:0}
+/* LEFT - 240px */
+#left{width:240px;flex:0 0 240px;background:#131722;border-right:1px solid #2a2e39;overflow-y:auto;padding:10px}
+#left h3{font-size:12px;margin:14px 0 6px;color:#fff;text-transform:uppercase;letter-spacing:.04em}
+#left h3:first-child{margin-top:0}
+.sym{padding:7px 8px;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between;font-size:12px} .sym:hover{background:#1e222d} .sym.active{background:#2962ff;color:#fff}
+.chk{display:flex;gap:6px;align-items:center;font-size:12px;padding:3px 0}
+.legend{font-size:11px;color:#787b86;line-height:1.5;margin-top:8px}
+/* CENTER - flex column: chart + seescript */
+#center{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+#chartWrap{flex:1;position:relative;background:#131722;min-height:0;overflow:hidden}
+#indPanes{display:none;flex:0 0 auto;flex-direction:column;background:#131722;border-top:1px solid #2a2e39;min-height:0}
+.indPane{display:none;height:132px;position:relative;border-top:1px solid #1e222d}
+.indPane.show{display:block}
+.indPane canvas{width:100%;height:100%;display:block;cursor:default}
+canvas{width:100%;height:100%;display:block;cursor:crosshair}
+/* PERMANENT FIX 2026-12-09: duplicate #chartInfo removed - single definition below owns it. Duplicate caused two different pills to fight. */
+#crossLabel{position:absolute;top:8px;right:76px;background:#2962ff;color:#fff;padding:3px 6px;border-radius:4px;font-size:11px;display:none;z-index:2}
+/* SEESCRIPT - docked inside center, 300px when open, 0 when closed */
+#seescriptPanel{display:none;flex:0 0 300px;border-top:2px solid #2962ff;background:#1e222d;flex-direction:column;min-height:0}
+#seescriptPanel.open{display:flex}
+.seesHead{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#131722;border-bottom:1px solid #2a2e39}
+.seesBody{display:flex;flex:1;min-height:0}
+.seesEditor{flex:1;display:flex;flex-direction:column;min-width:0}
+.seesEditor textarea{flex:1;width:100%;background:#0f121a;color:#d1d4dc;border:none;padding:10px;font-family:Consolas,Monaco,monospace;font-size:13px;line-height:1.5;resize:none;outline:none}
+.seesSide{width:280px;flex:0 0 280px;border-left:1px solid #2a2e39;overflow-y:auto;padding:8px 10px;font-size:12px}
+#drawToolbar{width:40px;flex:0 0 40px;background:#131722;border-right:1px solid #2a2e39;display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:4px} #drawToolbar button{width:30px;height:30px;padding:0;font-size:15px;border-radius:6px;background:transparent;border:1px solid transparent} #drawToolbar button.active{background:#2962ff;color:#fff} #indDialog{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:100;align-items:center;justify-content:center} #indDialog.open{display:flex} .indBox{background:#fff;color:#111;width:720px;max-width:94vw;height:560px;max-height:90vh;border-radius:12px;display:flex;flex-direction:column;overflow:hidden} .indSearch{margin:14px 20px 0;display:flex;gap:8px} .indSearch input{flex:1;background:#f0f3fa;border:1px solid #e0e3eb;color:#111;padding:10px 12px;border-radius:8px} .indBody{display:flex;flex:1;min-height:0;margin-top:12px} .indNav{width:190px;flex:0 0 190px;border-right:1px solid #e0e3eb;padding:0 12px;overflow-y:auto;font-size:13px} .indNav div{padding:8px 10px;border-radius:6px;cursor:pointer} .indNav div.active{background:#f0f3fa;font-weight:700} .indList{flex:1;overflow-y:auto;padding:0 12px 12px} .indRow{display:flex;align-items:center;gap:8px;padding:10px 8px;border-bottom:1px solid #f0f3fa} .indRow:hover{background:#f8f9fd}
+/* RIGHT - Order Ticket, 320px, hidden by default */
+#right{width:320px;flex:0 0 320px;background:#131722;border-left:1px solid #2a2e39;overflow-y:auto;padding:12px;display:none}
+#right.open{display:block}
+label{font-size:11px;color:#787b86;display:block;margin:10px 0 4px}
+input[type=number],input[type=text],input[type=password]{width:100%}
+table{width:100%;border-collapse:collapse;font-size:12px} th,td{padding:6px;border-bottom:1px solid #2a2e39;text-align:left}
+/* BOTTOM BAR - status + Log toggle */
+#topToolbar2{height:36px;flex:0 0 36px;display:flex;align-items:center;gap:6px;padding:0 10px;background:#1e222d;border-bottom:1px solid #2a2e39;overflow-x:auto;white-space:nowrap;font-size:12px}
+#topToolbar2 select,#topToolbar2 button{padding:4px 7px;font-size:11px}
+#topToolbar2 .sep{width:1px;height:20px;background:#363c4e;flex:0 0 1px}
+#toolFlyout{position:fixed;z-index:9999;background:#1e222d;border:1px solid #363c4e;border-radius:8px;padding:6px;min-width:210px;max-height:60vh;overflow-y:auto;display:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#toolFlyout button{display:flex;gap:8px;width:100%;text-align:left;background:transparent;border:none;padding:7px 8px;border-radius:6px;color:#d1d4dc}
+#toolFlyout button:hover{background:#2962ff;color:#fff}
+#toolFlyout .grp{font-size:11px;color:#787b86;padding:6px 8px 2px;text-transform:uppercase;letter-spacing:.04em}
+#drawToolbar{width:44px;flex:0 0 44px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:4px}
+.tool-btn{width:32px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#aeb4c2;background:transparent;border:none;cursor:pointer;transition:all .15s;flex:0 0 32px}
+.tool-btn:hover{background:rgba(255,255,255,.07);color:#fff}
+.tool-btn.active{background:#1b2130;color:#fff}
+.tool-btn svg{width:20px;height:20px}
+.toolGrpBtn{width:32px;height:32px}
+.rail-divider{width:24px;height:1px;background:var(--line);margin:6px 0;flex:0 0 1px}
+#drawPalette{position:fixed;z-index:9998;display:none;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:8px 10px;box-shadow:var(--shadow)}
+#drawPalette label{font-size:10px;color:#787b86;display:flex;align-items:center;gap:5px}
+#drawPalette input[type=color]{width:26px;height:26px;padding:0;border:none;background:none;cursor:pointer}
+#drawPalette.locked{border-color:#f23645}
+#drawPalette.locked::after{content:'🔒 LOCKED - click lock icon to unlock';color:#f23645;font-size:10px;font-weight:700;white-space:nowrap}
+#drawPalette select{padding:3px 4px;font-size:11px;background:var(--panel);color:#d1d4dc;border:1px solid var(--line);border-radius:6px}
+#toolFlyout button .flyIcon{width:18px;height:18px;flex:0 0 18px;display:flex;align-items:center;justify-content:center;color:#aeb4c2}
+#toolFlyout button .flyIcon svg{width:18px;height:18px}
+#toolFlyout button:hover .flyIcon{color:#fff}
+#drawToolbar .tool-btn.active{background:#1b2130;color:#fff}
+#drawToolbar .tool-btn:hover{background:rgba(255,255,255,.07);color:#fff}
+#toolFlyout input{width:100%}
+.dialog{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:300;align-items:center;justify-content:center}
+.dialog.open{display:flex}
+.dialogBox{background:#1e222d;border:1px solid #363c4e;border-radius:12px;padding:16px;width:520px;max-width:94vw;max-height:88vh;overflow-y:auto}
+.dialogBox h3{margin:0 0 10px;color:#fff}
+#bottomBar{height:28px;flex:0 0 28px;display:flex;align-items:center;gap:10px;padding:0 12px;background:#0f121a;border-top:1px solid #2a2e39;font-size:11px;color:#787b86}
+#bottomBar button{padding:3px 8px;font-size:11px}
+#logPanel{display:none;flex:0 0 150px;background:#0f121a;border-top:1px solid #2a2e39;padding:8px 12px;overflow:auto;font-size:11px;white-space:pre-wrap}
+#logPanel.open{display:block}
+@media(max-width:900px){#left{display:none} #right{width:100%;flex:0 0 100%} .seesSide{display:none}}
+/* ===== ChartSee 1.1 professional theme overrides ===== */
+:root{
+  --bg:#0b0e14; --panel:#10141c; --panel2:#151a23; --panel3:#1b2130;
+  --line:#252c3a; --line2:#313a4c; --text:#d7dbe4; --muted:#858b9b;
+  --accent:#2962ff; --up:#0e9a84; --down:#e5484d; --warn:#f5c518;
+  --radius:8px; --shadow:0 18px 50px rgba(0,0,0,.45);
+}
+html,body{background:var(--bg);color:var(--text);font-family:"Segoe UI",Inter,-apple-system,Arial,sans-serif;font-size:12px}
+#app{background:var(--bg)}
+header{height:52px;flex-basis:52px;background:var(--panel);border-bottom:1px solid var(--line);gap:7px;padding:0 14px}
+.logo{font-size:18px;letter-spacing:-.5px}
+.badge{background:rgba(8,153,129,.12);color:#69d9bd;border:1px solid rgba(8,153,129,.3);padding:4px 9px;font-size:10px;letter-spacing:.04em}
+select,input,button{background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:6px;padding:6px 9px;font-size:11px;outline:none;transition:border-color .15s,background .15s,color .15s}
+select:hover,input:hover,button:hover{border-color:#46516a}
+select:focus,input:focus,button:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(41,98,255,.18)}
+button{background:transparent;border-color:transparent;color:#aeb4c2}
+button:hover{background:var(--panel3);color:#fff}
+button.active,button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary{font-weight:600}
+button.buy{background:var(--up);border-color:var(--up);color:#fff}
+button.sell{background:var(--down);border-color:var(--down);color:#fff}
+#kill{background:rgba(242,54,69,.14)!important;border-color:rgba(242,54,69,.35)!important;color:#ff8b95!important}
+#kill:hover{background:rgba(242,54,69,.26)!important}
+#health{font-size:10px;color:var(--muted);max-width:210px}
+.tfbar{display:flex;gap:2px;background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:2px}
+.tfbar button{padding:5px 7px;border-radius:5px;font-size:11px;min-width:30px}
+.tfbar button.active{background:var(--accent)!important;color:#fff!important}
+#topToolbar2{height:38px;flex-basis:38px;background:var(--panel);border-bottom:1px solid var(--line);padding:0 14px;gap:5px;color:var(--muted)}
+#topToolbar2 select,#topToolbar2 button{padding:4px 8px;font-size:11px;border-radius:5px}
+#topToolbar2 .sep{height:16px;background:var(--line2)}
+#chartTabBar{height:38px;flex:0 0 38px;display:flex;align-items:center;gap:4px;padding:0 10px;background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden}
+#chartTabs{display:flex;align-items:center;gap:4px;min-width:0}
+.chartTab{display:flex;align-items:center;gap:7px;height:32px;padding:0 10px;border-radius:6px 6px 0 0;border:1px solid transparent;border-bottom:none;background:transparent;color:var(--muted);white-space:nowrap;font-size:11px;cursor:pointer}
+.chartTab:hover{background:var(--panel2);color:var(--text)}
+.chartTab.active{background:var(--panel2);border-color:var(--line);color:#fff;box-shadow:inset 0 2px 0 var(--accent)}
+.chartTab .tabSym{font-weight:600;letter-spacing:.02em}
+.chartTab .tabTf{color:var(--muted);font-size:10px}
+.chartTab .tabX{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:4px;color:var(--muted);font-size:13px}
+.chartTab .tabX:hover{background:rgba(242,54,69,.18);color:#ff8b95}
+#newChartTab{width:28px;height:28px;padding:0;font-size:17px;line-height:1;border:1px dashed var(--line2);border-radius:6px;color:var(--muted)}
+#newChartTab:hover{border-style:solid;color:#fff;background:var(--panel3)}
+#tabHint{margin-left:auto;font-size:10px;color:#5d6474;white-space:nowrap}
+#workspace{background:var(--bg)}
+#drawToolbar{width:44px;flex:0 0 44px;background:var(--panel);border-right:1px solid var(--line);gap:3px;padding:7px 0}
+#drawToolbar button{width:32px;height:32px;font-size:15px;border-radius:7px;color:#aeb4c2}
+#drawToolbar button:hover{background:var(--panel3);color:#fff}
+#drawToolbar button.active{background:var(--accent);color:#fff}
+#drawToolbar .toolGrpBtn{width:32px!important;height:32px!important}
+#activeToolLabel{color:var(--muted)!important;font-size:9px!important;letter-spacing:.03em}
+#left{width:264px;flex:0 0 264px;background:var(--panel);border-right:1px solid var(--line);padding:12px 12px 24px}
+#left h3{font-size:10px;margin:18px 0 7px;color:#9ba1b0;text-transform:uppercase;letter-spacing:.11em;font-weight:600;display:flex;align-items:center;gap:6px}
+#left h3:first-child{margin-top:0}
+#left h3 .count{font-size:9px;color:#5d6474;font-weight:500;letter-spacing:0}
+.sym{padding:7px 8px;border-radius:6px;font-size:11px;border:1px solid transparent;transition:background .12s,border-color .12s}
+.sym:hover{background:var(--panel2);border-color:var(--line)}
+.sym.active{background:rgba(41,98,255,.16);border-color:rgba(41,98,255,.4);color:#fff}
+.sym .symName{font-weight:600;letter-spacing:.02em}
+.sym .symBroker{color:#5d6474;font-size:10px}
+.sym .symPrice{font-variant-numeric:tabular-nums;font-weight:600}
+.sym .symPrice.up{color:var(--up)} .sym .symPrice.down{color:var(--down)}
+.sym .symDot{display:inline-block;width:5px;height:5px;border-radius:50%;background:#3a4358;margin-right:5px;vertical-align:middle}
+.sym .symDot.live{background:var(--up);box-shadow:0 0 0 3px rgba(8,153,129,.12)}
+.legend{font-size:10px;color:#5d6474;line-height:1.55;margin-top:7px}
+.chk{font-size:11px;padding:5px 2px;color:#b6bcc9;border-radius:5px}
+.chk:hover{background:var(--panel2)}
+.chk input[type=checkbox]{width:13px;height:13px;accent-color:var(--accent);margin:0}
+#left .hint{font-size:10px;color:#5d6474;line-height:1.5;margin:3px 0 2px}
+.acctCard{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 11px;display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:11px}
+.acctCard .k{color:var(--muted)} .acctCard .v{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.acctCard .v.up{color:var(--up)}
+.leftRow{display:flex;gap:7px;align-items:center;padding:7px 2px;border-bottom:1px solid rgba(37,44,58,.7)}
+.leftRow:last-child{border-bottom:none}
+.leftRow .meta{flex:1;min-width:0}
+.leftRow .meta b{display:block;font-size:11px;color:#d7dbe4;font-weight:600}
+.leftRow .meta span{display:block;font-size:10px;color:#5d6474;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.miniBtn{padding:3px 7px!important;font-size:10px!important;border:1px solid var(--line2)!important;border-radius:5px!important;background:var(--panel2)!important;color:#aeb4c2!important;white-space:nowrap}
+.miniBtn:hover{border-color:#46516a!important;color:#fff!important}
+.miniBtn.primary{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
+.miniBtn.danger:hover{background:rgba(242,54,69,.16)!important;color:#ff8b95!important;border-color:rgba(242,54,69,.35)!important}
+#chartWrap{background:var(--bg)}
+#chartInfo{position:absolute;top:9px;left:12px;background:rgba(11,14,20,.82);border:1px solid var(--line);padding:5px 9px;border-radius:7px;font-size:11px;color:#c9ced9;backdrop-filter:blur(4px);max-width:72%;z-index:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chartInfo b{color:#fff;font-weight:600}
+#crossLabel{background:var(--accent);padding:3px 7px;border-radius:5px;font-size:10px;font-variant-numeric:tabular-nums}
+#indPanes{background:var(--bg);border-top:1px solid var(--line)}
+.indPane{border-top:1px solid rgba(37,44,58,.8);height:128px}
+#bottomBar{background:var(--panel);border-top:1px solid var(--line);height:30px;flex-basis:30px;padding:0 14px;font-size:10px}
+#bottomBar button{padding:3px 8px;font-size:10px}
+#logPanel{background:#090c11;border-top:1px solid var(--line);color:#8c94a6;font-size:10px;line-height:1.55}
+#right{background:var(--panel);border-left:1px solid var(--line);padding:14px;width:330px;flex:0 0 330px}
+#right b{color:#fff}
+#right hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+#right input,#right select{margin-bottom:2px}
+#orderOut{background:#090c11!important;border:1px solid var(--line);border-radius:7px;color:#9aa2b3;font-size:10px;line-height:1.5;max-height:140px;overflow:auto}
+#right table th{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#5d6474;font-weight:600}
+#right table td{font-size:10px;font-variant-numeric:tabular-nums}
+#toolFlyout{background:var(--panel2);border-color:var(--line2);box-shadow:var(--shadow);border-radius:10px;padding:7px}
+#toolFlyout .grp{font-size:9px;letter-spacing:.1em;color:#5d6474}
+#toolFlyout button{border-radius:7px}
+#toolFlyout button:hover{background:var(--accent)}
+.dialog{background:rgba(3,5,9,.72);backdrop-filter:blur(3px)}
+.dialogBox{background:var(--panel2);border:1px solid var(--line2);box-shadow:var(--shadow);border-radius:12px;padding:18px}
+.dialogBox h3{font-size:14px;letter-spacing:.01em}
+.dialogBox label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#5d6474}
+.dialogBox hr{border:0;border-top:1px solid var(--line)}
+#seescriptPanel{background:var(--panel);border-top-color:var(--accent)}
+.seesHead{background:var(--panel);border-bottom:1px solid var(--line)}
+.seesEditor textarea{background:#090c11;font-size:12px}
+.seesSide{border-left-color:var(--line);background:var(--panel)}
+#seescriptPanel .primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+#quickResults>div:hover{background:var(--panel3)}
+#drawProps{background:var(--panel2)!important;border-color:var(--line)!important;border-radius:8px!important;padding:10px!important}
+#drawProps input[type=text]{width:100%}
+#drawingsList .drow{display:flex;gap:6px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:6px;margin-top:6px;cursor:pointer}#drawingsList .drow.sel{background:var(--accent);color:#fff}#drawingsList .drow select{width:118px}#drawingsList .drow .pts{flex:1;font-size:11px;opacity:.85}
+#left::-webkit-scrollbar,#seescriptPanel ::-webkit-scrollbar,#right::-webkit-scrollbar{width:8px;height:8px}
+#left::-webkit-scrollbar-thumb,#seescriptPanel ::-webkit-scrollbar-thumb,#right::-webkit-scrollbar-thumb{background:#2a3140;border-radius:8px}
+@media(max-width:1100px){#left{width:230px;flex-basis:230px}#tabHint{display:none}}
+@media(max-width:900px){#left{display:none}#right{width:100%;flex:0 0 100%}#tabHint{display:none}}
+
+/* v9: clean GUI - Replay must not show a scrollbar. Toolbar/tab bars scroll invisibly. */
+#topToolbar2, #chartTabBar, header { scrollbar-width:none; -ms-overflow-style:none; overflow-x:auto; overflow-y:hidden; }
+#topToolbar2::-webkit-scrollbar, #chartTabBar::-webkit-scrollbar, header::-webkit-scrollbar { display:none; height:0; width:0; }
+#topToolbar2 { flex-wrap:nowrap; }
+#replayInfo { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:170px; flex-shrink:1; }
+#app, #workspace, #center, #chartWrap { overflow:hidden; }
+
+/* v10: clean top - tabs on top, ONE toolbar, floating nav */
+#app{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+#chartTabBar{height:34px;flex:0 0 34px;display:flex;align-items:center;gap:4px;padding:0 8px;background:#0b0e14;border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+#chartTabBar::-webkit-scrollbar{display:none;height:0}
+#chartTabs{display:flex;align-items:center;gap:4px}
+/* PERMANENT FIX 2026-12-09: top-tab styling method - dark bar, active tab is a distinct pill,
+   symbol bold, price tabular, change green/red, close X on hover. Inspired by the reference
+   top bar, not copied. Only structure used: dot + symbol + price + change + close. */
+.chartTab{display:flex;align-items:center;gap:7px;height:32px;padding:0 10px;border-radius:8px 8px 0 0;background:transparent;color:var(--muted);white-space:nowrap;font-size:12px;cursor:pointer;border:1px solid transparent;border-bottom:none;max-width:220px;overflow:hidden}
+.chartTab:hover{background:#151923;color:#d1d4dc}
+.chartTab.active{background:#1e222d;color:#fff;border-color:var(--line);box-shadow:inset 0 2px 0 var(--accent)}
+.chartTab.is-newtab{color:#9aa2b3;font-weight:600}
+.chartTab .tabSym{font-weight:700;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis}
+.chartTab .tabPrice{font-variant-numeric:tabular-nums;color:#d1d4dc;font-weight:600}
+.chartTab .tabTf{color:var(--muted);font-size:10px;white-space:nowrap}
+.chartTab .tabX{opacity:0;transition:opacity .12s}
+.chartTab:hover .tabX,.chartTab.active .tabX{opacity:1}
+#chartTabBar{height:38px;background:#0b0e14}
+#newChartTab{width:28px;height:28px;border-radius:8px;background:transparent;border:1px solid transparent;color:#9aa2b3;font-size:16px;cursor:pointer;flex:0 0 28px}
+#newChartTab:hover{background:#1e222d;color:#fff}
+#newTabQuick button{padding:8px 14px;border-radius:20px;border:1px solid #363c4e;background:#1e222d;color:#d1d4dc;font-size:12px;font-weight:600;cursor:pointer}
+#newTabQuick button:hover{border-color:#2962ff;color:#fff}
+.chartTab.active{background:#1e222d;color:#fff;border-color:var(--line)}
+.tabSym{font-weight:700;color:inherit}
+.tabPrice{color:#d7dbe4;font-variant-numeric:tabular-nums}
+.tabTf{color:var(--muted);font-size:10px}
+.tabX{opacity:.5;padding:0 2px}
+.tabX:hover{opacity:1;color:#fff}
+#newChartTab{width:26px;height:26px;padding:0;font-size:16px;line-height:1}
+#tabHint{margin-left:auto;color:var(--muted);font-size:11px;white-space:nowrap}
+/* PERMANENT FIX 2026-12-09: toolbar must never clip its left edge. Old justify-content:space-between + overflow-x:auto pushed the left group off-screen when the bar overflowed, so 'Search' showed as 'earch'. Now: start-aligned, scrollable, left group never shrinks. */
+#mainToolbar{height:40px;flex:0 0 40px;display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:0 10px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;white-space:nowrap}
+#mainToolbar::-webkit-scrollbar{display:none;height:0}
+.tbGroup{display:flex;align-items:center;gap:4px;flex-shrink:0;min-width:0}
+.tbLeft{flex:1 1 auto;overflow:hidden}
+.tbRight{flex:0 0 auto}
+.tbSep{width:1px;height:20px;background:var(--line2);flex:0 0 1px;margin:0 4px}
+#mainToolbar .logo{font-size:16px}
+#mainToolbar #modeBadge{font-size:10px;padding:3px 8px}
+#mainToolbar #symbol{width:96px;min-width:84px;flex-shrink:0;font-weight:700}
+#mainToolbar #symSearch{width:130px;min-width:110px;flex-shrink:0}
+#mainToolbar #customTF{width:86px}
+#mainToolbar #chartType{width:96px}
+#mainToolbar #tplLoad,#mainToolbar #layoutLoad{width:96px}
+#mainToolbar #account{width:150px}
+#mainToolbar button,#mainToolbar select,#mainToolbar input{padding:5px 7px;font-size:11px}
+#healthWrap{display:flex;align-items:center}
+#health{font-size:11px;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis}
+#health.ok{color:#69d9bd}
+#health.bad{color:#ff8b95}
+/* floating nav - bottom controls */
+#chartNav{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:4px;z-index:5;background:#fff;border-radius:8px;padding:4px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+#chartNav button{background:#fff!important;color:#111!important;border:1px solid #e0e3eb!important;border-radius:6px!important;width:30px;height:30px;padding:0!important;font-size:16px;line-height:1;cursor:pointer}
+#chartNav button:hover{background:#f0f3fa!important}
+#chartNav #navReset{font-size:15px}
+/* PERMANENT FIX 2026-12-09: NEVER hide #symSearch on narrow windows - that was the 'Symbol Search missing' bug. Only the hint hides. */
+@media(max-width:1100px){#tabHint{display:none}}
+
+/* v11: menu + Settings + light theme */
+#appMenu{position:fixed;top:78px;right:12px;z-index:300;width:320px;background:#fff;color:#111;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.35);padding:10px;display:none;font-size:13px}
+#appMenu.open{display:block}
+.appMenuHead{display:flex;gap:10px;align-items:center;padding:8px 8px 12px;border-bottom:1px solid #eef0f4}
+.appAvatar{width:40px;height:40px;border-radius:50%;background:#a85a6b;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700}
+.appMenuHead b{display:block}
+.appMenuHead span{font-size:11px;color:#787b86}
+#appMenu button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:transparent;border:none;color:#111;padding:9px 10px;border-radius:8px;cursor:pointer;font-size:13px}
+#appMenu button:hover{background:#f0f3fa}
+#appMenu .kbd{color:#a0a6b3;font-size:11px}
+.appMenuRow{display:flex;justify-content:space-between;align-items:center;padding:9px 10px}
+.appMenuRow{display:flex;justify-content:space-between;align-items:center;height:36px;padding:0 10px}
+.zoomCtl{display:flex;gap:0;align-items:stretch;height:28px;border:1px solid #363c4e;border-radius:8px;overflow:hidden;background:#2a2e39;flex:0 0 auto}
+.zoomCtl button{width:32px!important;height:100%!important;padding:0!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:center!important;background:transparent!important;color:#d1d4dc!important;border:none!important;border-radius:0!important;font-size:16px!important;line-height:1!important}
+.zoomCtl button:hover{background:#363c4e!important}
+.zoomCtl button:first-child{border-right:1px solid #363c4e!important}
+.zoomCtl button:last-child{border-left:1px solid #363c4e!important}
+#appZoomLabel{width:56px;display:flex;align-items:center;justify-content:center;font-size:13px;color:#d1d4dc;flex:0 0 56px}
+/* v14: replaced by segmented .zoomCtl above */
+.themeRow{display:flex;gap:6px}
+.themeBtn{border:1px solid #e0e3eb!important;border-radius:8px!important;padding:6px 10px!important;font-size:12px!important}
+.themeBtn.active{background:#131722!important;color:#fff!important}
+.appSetBox{width:840px!important;max-width:94vw;height:580px!important;max-height:92vh;padding:0!important;overflow:hidden!important;display:flex;flex-direction:column}
+.appSetHead{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #eef0f4}
+.appSetHead h3{margin:0;font-size:18px}
+.appSetHead button{background:none;border:none;font-size:18px;cursor:pointer}
+.appSetBody{display:flex;flex:1;min-height:0}
+.appSetNav{width:190px;flex:0 0 190px;border-right:1px solid #eef0f4;padding:12px;display:flex;flex-direction:column;gap:4px}
+.appSetNav button{text-align:left;background:none;border:none;padding:9px 10px;border-radius:8px;cursor:pointer;font-size:13px}
+.appSetNav button.active{background:#f0f3fa;font-weight:700}
+.appSetContent{flex:1;padding:18px 20px;overflow-y:auto}
+.appSetContent h4{font-size:11px;letter-spacing:.06em;color:#787b86;margin:18px 0 8px}
+.appSetContent h4:first-child{margin-top:0}
+.appSetContent .chk{display:flex;gap:8px;align-items:center;font-size:13px;padding:6px 0}
+.dlRow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f0f3fa;font-size:13px}
+.dlRow button,.miniBtn{background:#fff;border:1px solid #e0e3eb;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:12px}
+#setCamPreview{height:160px;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;border-radius:8px;font-size:12px;margin-top:8px}
+.levelDots{display:flex;gap:6px;margin-top:6px}
+.levelDots span{width:10px;height:10px;border-radius:50%;background:#e0e3eb;display:block}
+.appSetContent select,.appSetContent input[type=text],.appSetContent input:not([type=checkbox]):not([type=range]){width:100%;padding:8px 10px;border:1px solid #e0e3eb;border-radius:8px;margin:4px 0 10px;background:#fff;color:#111}
+[data-theme="light"]{--bg:#fff;--panel:#f0f3fa;--panel2:#fff;--panel3:#eef1f6;--line:#e0e3eb;--line2:#d9dee8;--text:#131722;--muted:#787b86}
+[data-theme="light"] #chartTabBar,[data-theme="light"] #mainToolbar,[data-theme="light"] #left,[data-theme="light"] #workspace{background:#fff;color:#131722}
+[data-theme="light"] .chartTab.active{background:#eef1f6;color:#131722}
+
+/* v12: FIX contrast - Settings + Menu are DARK with high-contrast text, Light theme flips them */
+#appMenu{top:40px!important;background:#1e222d!important;color:#d1d4dc!important;border:1px solid #363c4e!important;box-shadow:0 18px 50px rgba(0,0,0,.55)!important;width:340px!important}
+.appMenuHead{border-bottom:1px solid #363c4e!important}
+.appMenuHead span{color:#858b9b!important}
+#appMenu button{color:#d1d4dc!important}
+#appMenu button:hover{background:#2a2e39!important}
+#appMenu .kbd{color:#858b9b!important}
+.appMenuRow{color:#d1d4dc!important}
+.zoomCtl button{background:#2a2e39!important;color:#d1d4dc!important;border:1px solid #363c4e!important}
+.themeThumbRow{display:flex;gap:10px;padding:6px 10px 10px}
+.themeThumb{flex:1;text-align:center;cursor:pointer}
+.themeThumb .thumb{height:44px;border-radius:8px;border:2px solid transparent;overflow:hidden}
+.themeThumb.active .thumb{border-color:#2962ff!important}
+.themeThumb span{font-size:12px;color:#d1d4dc;display:block;margin-top:4px}
+.themeThumb .thumb.sys{background:linear-gradient(90deg,#131722 50%,#fff 50%)}
+.themeThumb .thumb.dark{background:#131722}
+.themeThumb .thumb.light{background:#fff;border:1px solid #e0e3eb}
+/* Settings dialog - DARK, readable */
+.appSetBox{background:#1e222d!important;color:#d1d4dc!important;border:1px solid #363c4e!important}
+.appSetHead{border-bottom:1px solid #363c4e!important}
+.appSetHead h3{color:#fff!important}
+.appSetHead button{color:#d1d4dc!important}
+.appSetNav{background:#1e222d!important;border-right:1px solid #363c4e!important}
+.appSetNav button{color:#d1d4dc!important}
+.appSetNav button.active{background:#2a2e39!important;color:#fff!important;font-weight:700}
+.appSetContent{color:#d1d4dc!important}
+.appSetContent h4{color:#858b9b!important}
+.appSetContent .chk{color:#d1d4dc!important}
+.appSetContent .chk input{accent-color:#2962ff}
+.dlRow{border-bottom:1px solid #2a2e39!important;color:#d1d4dc!important}
+.dlRow button,.miniBtn{background:#2a2e39!important;color:#d1d4dc!important;border:1px solid #363c4e!important}
+#setCamPreview{border:1px solid #363c4e!important}
+.levelDots span{background:#363c4e!important}
+.levelDots span.lit{background:#089981!important}
+.appSetContent select,.appSetContent input[type=text],.appSetContent input:not([type=checkbox]):not([type=range]){background:#2a2e39!important;color:#d1d4dc!important;border:1px solid #363c4e!important}
+.appSetContent input::placeholder{color:#858b9b!important}
+.appSetContent a{color:#8ab4ff!important}
+.themeBtn{background:#2a2e39!important;color:#d1d4dc!important;border:1px solid #363c4e!important}
+.themeBtn.active{background:#2962ff!important;color:#fff!important;border-color:#2962ff!important}
+/* Tab-bar window controls - like TV desktop top-right */
+#appMenuBtnTab,#winMin,#winMax,#winClose{width:32px;height:28px;padding:0;font-size:14px;line-height:1;border:none;background:transparent;color:#858b9b;cursor:pointer;border-radius:6px;flex:0 0 32px}
+#appMenuBtnTab:hover,#winMin:hover,#winMax:hover{background:#2a2e39;color:#fff}
+#winClose:hover{background:#f23645;color:#fff}
+#tabBarSpacer{flex:1}
+/* Light theme - Settings + Menu flip to light, still high contrast */
+[data-theme="light"] #appMenu{background:#fff!important;color:#131722!important;border:1px solid #e0e3eb!important}
+[data-theme="light"] #appMenu button{color:#131722!important}
+[data-theme="light"] #appMenu button:hover{background:#f0f3fa!important}
+[data-theme="light"] #appMenu .kbd{color:#787b86!important}
+[data-theme="light"] .appSetBox{background:#fff!important;color:#131722!important;border:1px solid #e0e3eb!important}
+[data-theme="light"] .appSetHead{border-bottom:1px solid #eef0f4!important}
+[data-theme="light"] .appSetHead h3{color:#131722!important}
+[data-theme="light"] .appSetHead button{color:#131722!important}
+[data-theme="light"] .appSetNav{background:#fff!important;border-right:1px solid #eef0f4!important}
+[data-theme="light"] .appSetNav button{color:#131722!important}
+[data-theme="light"] .appSetNav button.active{background:#f0f3fa!important;color:#131722!important}
+[data-theme="light"] .appSetContent{color:#131722!important}
+[data-theme="light"] .appSetContent h4{color:#787b86!important}
+[data-theme="light"] .appSetContent .chk{color:#131722!important}
+[data-theme="light"] .dlRow{border-bottom:1px solid #f0f3fa!important;color:#131722!important}
+[data-theme="light"] .dlRow button,[data-theme="light"] .miniBtn{background:#fff!important;color:#131722!important;border:1px solid #e0e3eb!important}
+[data-theme="light"] .appSetContent select,[data-theme="light"] .appSetContent input[type=text],[data-theme="light"] .appSetContent input:not([type=checkbox]):not([type=range]){background:#fff!important;color:#131722!important;border:1px solid #e0e3eb!important}
+[data-theme="light"] .themeBtn{background:#fff!important;color:#131722!important;border:1px solid #e0e3eb!important}
+[data-theme="light"] .themeBtn.active{background:#131722!important;color:#fff!important}
+[data-theme="light"] .themeThumb span{color:#131722!important}
+
+/* v13: Light = soft grey, not pure white. Menu/Settings contrast in Light. ? hint. */
+#tabHint{width:18px;height:18px;min-width:18px;border-radius:50%;background:#2a2e39;color:#d1d4dc;display:flex;align-items:center;justify-content:center;font-size:11px;cursor:help;margin-left:6px}
+[data-theme="light"]{--bg:#e8ecf3!important;--panel:#eef1f6!important;--panel2:#f4f6fa!important;--panel3:#e4e8f0!important;--line:#d9dee8!important;--line2:#cdd3e0!important;--text:#131722!important;--muted:#5d6474!important}
+[data-theme="light"] #chartTabBar,[data-theme="light"] #mainToolbar,[data-theme="light"] #left,[data-theme="light"] #workspace{background:#eef1f6!important;color:#131722!important}
+[data-theme="light"] #appMenu{background:#eef1f6!important;color:#131722!important;border:1px solid #d9dee8!important;box-shadow:0 18px 50px rgba(19,23,34,.18)!important}
+[data-theme="light"] #appMenu button{color:#131722!important}
+[data-theme="light"] #appMenu button:hover{background:#e4e8f0!important}
+[data-theme="light"] #appMenu .kbd{color:#787b86!important}
+[data-theme="light"] .appMenuHead span{color:#787b86!important}
+[data-theme="light"] .appMenuRow{color:#131722!important}
+[data-theme="light"] .zoomCtl button{background:#fff!important;color:#131722!important;border:1px solid #d9dee8!important}
+[data-theme="light"] .themeThumb span{color:#131722!important}
+[data-theme="light"] .appSetBox{background:#eef1f6!important;color:#131722!important;border:1px solid #d9dee8!important}
+[data-theme="light"] .appSetNav{background:#eef1f6!important;border-right:1px solid #d9dee8!important}
+[data-theme="light"] .appSetNav button{color:#131722!important}
+[data-theme="light"] .appSetNav button.active{background:#e4e8f0!important;color:#131722!important}
+[data-theme="light"] .appSetContent{color:#131722!important}
+[data-theme="light"] .appSetContent h4{color:#787b86!important}
+[data-theme="light"] .appSetContent .chk{color:#131722!important}
+[data-theme="light"] .dlRow{border-bottom:1px solid #e4e8f0!important;color:#131722!important}
+[data-theme="light"] .dlRow button,[data-theme="light"] .miniBtn{background:#fff!important;color:#131722!important;border:1px solid #d9dee8!important}
+[data-theme="light"] .appSetContent select,[data-theme="light"] .appSetContent input[type=text],[data-theme="light"] .appSetContent input:not([type=checkbox]):not([type=range]){background:#fff!important;color:#131722!important;border:1px solid #d9dee8!important}
+[data-theme="light"] .themeBtn{background:#fff!important;color:#131722!important;border:1px solid #d9dee8!important}
+[data-theme="light"] .themeBtn.active{background:#131722!important;color:#fff!important}
+
+/* v14: Zoom segmented control in Light - soft, not pure white */
+[data-theme="light"] .zoomCtl{background:#fff!important;border:1px solid #d9dee8!important}
+[data-theme="light"] .zoomCtl button{color:#131722!important}
+[data-theme="light"] .zoomCtl button:hover{background:#eef1f6!important}
+[data-theme="light"] .zoomCtl button:first-child{border-right:1px solid #d9dee8!important}
+[data-theme="light"] .zoomCtl button:last-child{border-left:1px solid #d9dee8!important}
+[data-theme="light"] #appZoomLabel{color:#131722!important}
+
+/* v19 top bar - single row */
+#profileBtn{width:28px;height:28px;padding:0!important;border-radius:50%;background:#2962ff;color:#fff;font-weight:800;font-size:13px;flex:0 0 28px}
+#compareBtn{white-space:nowrap}
+#layoutGroup{display:flex;align-items:center;gap:4px;background:#1e222d;border:1px solid #363c4e;border-radius:8px;padding:2px 6px}
+#layoutNameLabel{font-weight:700;font-size:12px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#layoutGroup #layoutLoad{width:110px;border:none;background:transparent}
+#layoutGroup #layoutSave{background:#2962ff!important;color:#fff!important;border:none!important;border-radius:6px!important;padding:5px 10px!important;font-weight:700}
+#layoutSaveState{font-size:11px;white-space:nowrap}
+#layoutSaveState.dirty{color:#2962ff;font-weight:700}
+#layoutSaveState.saved{color:#089981}
+#topNewTabBtn{width:28px;height:28px;padding:0!important;font-size:17px;line-height:1;border:1px dashed var(--line2);border-radius:6px;color:var(--muted)}
+#mainToolbar #tplLoad{width:110px}
+#mainToolbar #layoutMode{width:74px}
+#mainToolbar #connect{background:#1e222d!important;border:1px solid #363c4e!important;border-radius:6px}
+
+/* v20 GUI cleanup — DeepSeek review */
+.tfPill{display:flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px 6px}
+.tfPill .tfbar button{border:none;background:transparent}
+.tfPill .tfbar button.active{background:var(--accent);color:#fff;border-radius:999px}
+.tfPill #customTF,.tfPill #chartType{border:none;background:transparent}
+button.ghost{background:transparent!important;border:1px solid var(--line2)!important;color:var(--muted)!important}
+#layoutSave.dirty{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
+.statusGroup{display:flex;align-items:center;gap:10px;margin-left:12px}
+.statusLabel{font-size:10px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.statusGroup #account{padding:3px 6px;font-size:11px}
+.statusDot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#5d6474;flex:0 0 8px}
+.statusDot.ok{background:#2ebd85;box-shadow:0 0 0 3px rgba(46,189,133,.15)}
+.statusDot.bad{background:#f23645;box-shadow:0 0 0 3px rgba(242,54,69,.15)}
+#healthWrap{display:inline-flex;align-items:center;gap:6px}
+.statusText{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.statusText.ok{color:#8fd8bd}.statusText.bad{color:#ff8b95}
+.statusBtn{display:inline-flex!important;align-items:center;gap:6px;padding:3px 8px!important;font-size:11px!important}
+.railIcon{font-size:13px;line-height:1;cursor:help}
+body{font-variant-numeric:tabular-nums}
+.chartTab,.tabPrice,.symPrice,#chartInfo,#crossLabel{font-variant-numeric:tabular-nums}
+.sym .symBroker{color:#9ba1b0!important}
+.acctCard .k{font-size:11px!important;color:#9ba1b0!important}
+.acctCard .v{font-size:12px!important}
+.acctCard{padding:12px!important;gap:8px 12px!important}
+.leftRow{padding:9px 2px!important}
+.leftRow .meta b{line-height:1.35}
+.leftRow .meta span{line-height:1.35;margin-top:1px}
+#chartNav{bottom:34px!important;background:rgba(19,23,34,.88)!important;border:1px solid var(--line)!important;backdrop-filter:blur(6px)}
+#chartNav button{background:#1e222d!important;color:#d1d4dc!important;border:1px solid #363c4e!important}
+#chartNav button:hover{background:#2a3040!important}
+#bottomBar{color:#9ba1b0!important;font-size:11px!important}
+
+
+/* v32: Layout group lives inside the app menu now - menu-row styling, not the dark toolbar pill */
+#appMenu #layoutGroup{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:transparent;border:none;border-bottom:1px solid #e8e8e8;border-radius:0;padding:10px 12px;margin:0}
+#appMenu #layoutGroup #layoutNameLabel{color:#111}
+#appMenu #layoutGroup #layoutLoad{color:#111}
+
+/* v34: Chart Settings dialog */
+.csBox{width:min(920px,94vw);max-width:94vw;padding:0;overflow:hidden}
+.csHead{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid #2a2e39}
+.csHead h3{margin:0;font-size:18px}
+.csHead button{background:none;border:none;color:#d1d4dc;font-size:16px;cursor:pointer}
+.csBody{display:flex;min-height:420px;max-height:62vh}
+.csNav{width:190px;flex:0 0 190px;border-right:1px solid #2a2e39;padding:10px 8px;display:flex;flex-direction:column;gap:2px}
+.csNav button{text-align:left;padding:9px 12px;border:none;border-radius:8px;background:transparent;color:#d1d4dc;font-size:13px;cursor:pointer}
+.csNav button.active{background:#2a2e39;color:#fff;font-weight:700}
+.csPane{flex:1;padding:16px 20px;overflow-y:auto}
+.csGroup{font-size:11px;letter-spacing:.08em;color:#787b86;text-transform:uppercase;margin:14px 0 8px}
+.csGroup:first-child{margin-top:0}
+.csRow{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:13px;color:#d1d4dc}
+.csRow span:first-child{flex:0 0 170px}
+.csRow input[type="checkbox"]{width:16px;height:16px;accent-color:#2962ff;flex:0 0 auto}
+.csRow input[type="color"]{width:34px;height:26px;padding:0;border:1px solid #363c4e;border-radius:6px;background:transparent;cursor:pointer}
+.csRow input[type="number"]{width:70px}
+.csRow select{flex:1;max-width:260px}
+.csPair{display:flex;gap:8px;align-items:center}
+.csInline{display:flex;gap:8px;align-items:center}
+.csStatic{color:#787b86;font-size:12px}
+.csNote{font-size:12px;color:#787b86;line-height:1.5;margin-top:12px}
+.csDisabled{opacity:.45}
+.csFoot{display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid #2a2e39}
+.csFoot select{width:190px}
+.csFootSpacer{flex:1}
+.csFoot button{padding:8px 16px;border-radius:8px;border:1px solid #363c4e;background:#1e222d;color:#d1d4dc;cursor:pointer}
+.csFoot button.primary{background:#2962ff;border-color:#2962ff;color:#fff;font-weight:700}
+/* v34: Navigation buttons visibility (Canvas > Buttons) */
+#chartWrap.csNavHidden #chartNav{display:none}
+#chartWrap.csNavHover #chartNav{opacity:0;pointer-events:none;transition:opacity .15s}
+#chartWrap.csNavHover:hover #chartNav{opacity:1;pointer-events:auto}
+
+/* WL-PROFILE 2026-12-09: per-broker watchlist favorites + profile account */
+.acctChips{display:flex;gap:6px;align-items:center}
+.acctChips span{background:#1e222d;border:1px solid #2a2e39;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;color:#dfe3ec;font-variant-numeric:tabular-nums}
+.acctChips span:hover{border-color:#2962ff}
+#wlAdd{float:right;background:#1e222d;border:1px solid #2a2e39;border-radius:6px;color:#fff;padding:0 8px;font-size:14px;line-height:1.4;cursor:pointer}
+#wlAdd:hover{border-color:#2962ff}
+.wlBroker{display:block;font-size:10px;color:var(--muted);font-weight:400;margin-top:2px;letter-spacing:.02em}
+.symCanon{color:#5d6474;font-size:10px}
+.symStar{background:none;border:none;color:#f5a623;font-size:14px;cursor:pointer;padding:0 2px;line-height:1}
+.symStar:hover{color:#ffb83d}
+.symOff{opacity:.55}
+.symNotOn{color:#787b86;font-size:11px}
+.symRowStar{background:none;border:none;color:#f5a623;font-size:16px;cursor:pointer;padding:0 6px;line-height:1;flex:0 0 auto}
+.symRowStar.off{color:#5d6474}
+#appMenu{max-height:calc(100vh - 100px);overflow-y:auto}
+.appMenuAccount{border:1px solid #eef0f4;border-radius:8px;padding:10px;margin:2px 0 8px;background:#f8f9fb}
+.appMenuAcctHead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;margin-bottom:8px}
+.appMenuAcctMode{font-size:11px;font-weight:600;background:#eef0f4;color:#333;border-radius:10px;padding:2px 8px;white-space:nowrap}
+.appMenuAcctGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.appMenuAcctGrid div{display:flex;flex-direction:column}
+.appMenuAcctGrid span{font-size:11px;color:#787b86}
+.appMenuAcctGrid b{font-size:14px;font-variant-numeric:tabular-nums}
+.appMenuAcctFoot{font-size:11px;color:#787b86;display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
+.appMenuAcctBtns{display:flex;gap:6px}
+.appMenuAcctBtns button{flex:1;padding:7px;border-radius:6px;border:1px solid #e0e3ea;background:#fff;cursor:pointer;font-size:12px}
+.appMenuAcctBtns button:hover{border-color:#2962ff}
+#appMenuKill{background:#fdf0f0;border-color:#f3c6c6;color:#a00}
+
+/* DIALOG FIX: restored symbol-search dialog CSS (missing from WL build) */
+/* Symbol search dialog (picker) */
+#symDialog{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:120;align-items:flex-start;justify-content:center;padding-top:7vh}
+#symDialog.open{display:flex}
+.symDialogBox{background:#131722;color:#d1d4dc;width:640px;max-width:94vw;height:560px;max-height:86vh;border-radius:12px;display:flex;flex-direction:column;overflow:hidden;border:1px solid #2a2e39;box-shadow:0 16px 48px rgba(0,0,0,.6)}
+.symDialogHead{display:flex;gap:8px;align-items:center;padding:14px 16px 10px}
+#symDialogSearch{flex:1;background:#0b0e14;border:1px solid #2a2e39;border-radius:6px;color:#d1d4dc;font-size:14px;padding:10px 12px;outline:none}
+#symDialogSearch:focus{border-color:#2962ff}
+#symDialogClose{background:none;border:none;color:#787b86;font-size:18px;cursor:pointer;padding:4px 8px}
+#symDialogClose:hover{color:#d1d4dc}
+#symDialogCats{display:flex;gap:4px;padding:0 16px 10px;overflow-x:auto;border-bottom:1px solid #2a2e39;scrollbar-width:none}
+.symCat{flex:0 0 auto;background:none;border:none;color:#787b86;font-size:13px;padding:6px 12px;border-radius:999px;cursor:pointer}
+.symCat:hover{color:#d1d4dc}
+.symCat.active{background:#d1d4dc;color:#131722;font-weight:600}
+#symDialogList{flex:1;overflow-y:auto;padding:6px 0}
+.symRow{display:flex;align-items:center;gap:12px;padding:10px 16px;cursor:pointer}
+.symRow:hover,.symRow.sel{background:#1e222d}
+.symIcon{width:36px;height:36px;flex:0 0 36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff}
+.symRowMain{flex:1;min-width:0}
+.symRowName{font-size:14px;font-weight:600;color:#fff}
+.symRowDesc{font-size:12px;color:#787b86;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.symBadge{font-size:10px;padding:2px 6px;border-radius:4px;background:#2a2e39;color:#b2b5be;white-space:nowrap}
+.symRowRight{text-align:right;flex:0 0 auto}
+.symRowBroker{font-size:11px;color:#787b86}
+.symRowPrice{font-size:13px;color:#d1d4dc}
+.symDialogHint{padding:8px 16px;font-size:11px;color:#787b86;border-top:1px solid #2a2e39}
+
+/* Watchlist on the right, toggleable (TradingView-style) */
+#watchlistPanel{width:240px;flex:0 0 240px;background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:12px 12px 24px}
+#watchlistPanel h3{font-size:10px;margin:18px 0 7px;color:#9ba1b0;text-transform:uppercase;letter-spacing:.11em;font-weight:600;display:flex;align-items:center;gap:6px}
+#watchlistPanel h3:first-child{margin-top:0}
+#watchlistPanel h3 .count{font-size:9px;color:#5d6474;font-weight:500;letter-spacing:0}
+#watchlistPanel .hint{font-size:10px;color:#5d6474;line-height:1.5;margin:3px 0 2px}
+#watchlistPanel::-webkit-scrollbar{width:8px;height:8px}
+#watchlistPanel::-webkit-scrollbar-thumb{background:#2a3140;border-radius:8px}
+#wlCollapse{margin-left:auto;background:none;border:none;color:#9ba1b0;cursor:pointer;font-size:18px;line-height:1;padding:0 2px}
+#wlCollapse:hover{color:#fff}
+#wlExpand{display:none;flex:0 0 26px;align-items:center;justify-content:center;background:var(--panel);border-left:1px solid var(--line);color:#9ba1b0;cursor:pointer;font-size:11px;letter-spacing:.08em;writing-mode:vertical-rl;padding:10px 0;border-top:none;border-right:none;border-bottom:none}
+#wlExpand:hover{color:#fff}
+#workspace.wl-hidden #watchlistPanel{display:none}
+#workspace.wl-hidden #wlExpand{display:flex}
+@media(max-width:900px){#watchlistPanel{display:none!important}#wlExpand{display:none!important}}
+
+/* Watchlist v2: Symbol | Last | Chg | Chg% + groups + detail card */
+#watchlistPanel{width:320px;flex:0 0 320px}
+.wlCols{display:grid;grid-template-columns:10px minmax(0,1fr) 64px 56px 60px 18px;gap:4px;align-items:center;padding:2px 2px 6px;border-bottom:1px solid #2a2e39;font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#5d6474;font-weight:600}
+.wlCols span:nth-child(1){grid-column:1/3}
+.wlCols span:nth-child(2){grid-column:3;text-align:right}
+.wlCols span:nth-child(3){grid-column:4;text-align:right}
+.wlCols span:nth-child(4){grid-column:5;text-align:right}
+#watchlist .wlGroup{display:flex;align-items:center;gap:6px;padding:10px 2px 4px;font-size:10px;color:#9ba1b0;text-transform:uppercase;letter-spacing:.11em;font-weight:600;cursor:pointer;user-select:none}
+#watchlist .wlGroup:hover{color:#d1d4dc}
+.wlGroupArrow{font-size:9px;color:#5d6474;flex:0 0 10px}
+.wlGroupCount{font-size:9px;color:#5d6474;font-weight:500;letter-spacing:0}
+#watchlist .sym{display:grid;grid-template-columns:10px minmax(0,1fr) 64px 56px 60px 18px;gap:4px;align-items:center;padding:6px 2px;border-bottom:1px solid #1e222d;border-radius:0}
+#watchlist .sym:hover{background:var(--panel2)}
+#watchlist .symDot{width:7px;height:7px;border-radius:50%;background:#3a4358;justify-self:center;margin:0}
+#watchlist .symDot.wlDotForex{background:#2962ff}
+#watchlist .symDot.wlDotMetals{background:#f5a623}
+#watchlist .symDot.wlDotCrypto{background:#f7931a}
+#watchlist .symDot.wlDotIndices{background:#787b86}
+#watchlist .symDot.wlDotStocks{background:#089981}
+#watchlist .symName{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#watchlist .symPrice{font-size:11px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+#watchlist .symChg,#watchlist .symChgPct{font-size:11px;text-align:right;font-variant-numeric:tabular-nums}
+#watchlist .symChg.up,#watchlist .symChgPct.up{color:var(--up)}
+#watchlist .symChg.down,#watchlist .symChgPct.down{color:var(--down)}
+#watchlist .symChg.flat,#watchlist .symChgPct.flat{color:#787b86}
+#watchlist .symStar{font-size:14px;padding:0;justify-self:center}
+#watchlist .symOff{grid-template-columns:10px minmax(0,1fr) 18px}
+#watchlist .symNotOn{font-size:11px;color:#787b86;font-weight:400}
+#wlDetail{margin-top:14px;padding:12px;border:1px solid #2a2e39;border-radius:10px;background:#1e222d}
+.wlDetName{font-size:12px;font-weight:600;color:#d1d4dc}
+.wlDetCat{font-size:10px;color:#787b86;margin-top:2px}
+.wlDetPrice{font-size:26px;font-weight:700;line-height:1.2;margin:8px 0 2px;font-variant-numeric:tabular-nums}
+.wlDetPrice.up{color:var(--up)}
+.wlDetPrice.down{color:var(--down)}
+.wlDetChg{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.wlDetChg.up{color:var(--up)}
+.wlDetChg.down{color:var(--down)}
+.wlDetStatus{font-size:11px;color:#787b86;margin-top:8px;display:flex;align-items:center;gap:6px}
+.wlDetDot{width:7px;height:7px;border-radius:50%;background:#3a4358;flex:0 0 7px}
+.wlDetDot.open{background:var(--up);box-shadow:0 0 0 3px rgba(8,153,129,.12)}
+
+/* Broker Accounts dialog (Master-Detail) */
+.accRow{cursor:pointer;padding:10px;border-bottom:1px solid #2a2e39;border-radius:6px}
+.accRow:hover{background:#2a2e39}
+.accRow.accRowSel{background:#2a2e39;border-left:3px solid #2962ff}
+@media (max-width:720px){ .accMD{width:100vw!important;max-width:100vw!important;max-height:100dvh!important;border-radius:0!important} .accMDBody{flex-direction:column} .accMDList{width:100%!important;border-right:none!important} .accMDDetail{width:100%!important;display:none} .accMD.detailOpen .accMDList{display:none} .accMD.detailOpen .accMDDetail{display:block} #accBackBtn{display:inline-block!important} .accFormGrid{grid-template-columns:1fr!important} }
+
+/* Log terminal: bottom bar shows only LOG; lines live in the terminal panel */
+#logPanel{padding:0;overflow:hidden}
+#logPanel.open{display:flex;flex-direction:column}
+#logPanelHead{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;border-bottom:1px solid #2a2e39;font-size:11px;color:#9CA3AF}
+#logPanelHead button{padding:2px 8px;font-size:11px}
+#logBody{flex:1;overflow:auto;padding:8px 12px;white-space:pre-wrap;font-size:11px;line-height:1.55;color:#9CA3AF}
+#logToggle.active{background:#2962ff;color:#fff}
+/* Broker Accounts: danger zone button */
+button.accDanger{background:transparent;color:#f44336;border:1px solid #f44336}
+button.accDanger:hover{background:rgba(244,67,54,.12);color:#f44336}
+
+/* V1 Workspaces: inactive tabs still show price, slightly dimmed but readable */
+.chartTab:not(.active) .tabPrice{color:#aab2c5}
+.chartTab:not(.active) .tabTf{color:#787b86}
+#saveWorkspaceBtn:hover{filter:brightness(1.12)}
+#newTabFilterAll:hover,#newTabFilterFav:hover{border-color:#2962ff;color:#fff}
+

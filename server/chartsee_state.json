@@ -1,0 +1,24 @@
+{
+  "xm": {
+    "mode": "demo",
+    "live_unlocked": false,
+    "kill_switch": false,
+    "daily_loss": 0,
+    "daily_loss_limit": 200,
+    "trades_today": 0,
+    "max_trades": 10,
+    "paper_positions": [],
+    "day": "2026-12-08"
+  },
+  "hfm": {
+    "mode": "demo",
+    "live_unlocked": false,
+    "kill_switch": false,
+    "daily_loss": 0,
+    "daily_loss_limit": 200,
+    "trades_today": 0,
+    "max_trades": 10,
+    "paper_positions": [],
+    "day": "2026-12-08"
+  }
+}

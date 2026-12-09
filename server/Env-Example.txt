@@ -1,0 +1,13 @@
+MODE=demo
+LIVE_PIN=1234
+DB_PATH=./data/terminal.db
+# XMGlobal - fill from your XM terminal
+XM_LOGIN=0
+XM_PASSWORD=169429913
+XM_SERVER="XMGlobal-MT5 2"
+XM_MT5_PATH=C:\Program Files\MetaTrader 5 XM\terminal64.exe
+# HFM - fill from your HFM terminal
+HFM_LOGIN=198725490
+HFM_PASSWORD=M@lu18kug@n01
+HFM_SERVER=HFMarketsGlobal-Live16
+HFM_MT5_PATH=C:\Program Files\MetaTrader 5 HFM\terminal64.exe
