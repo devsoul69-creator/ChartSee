@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ChartSee v42 • P0 Top Bar</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ChartSee v42 • No Left Panel + No Acct Card</title>
 <link rel="stylesheet" href="css/Style.css?v=FIX-2026-12-09-permanent">
 <!-- ChartSee v42: HTML shell. Styles in css/Style.css, JS in js/01-Api.js .. js/08-Init.js (load order matters - do not reorder). -->
 </head><body><div id="app">
@@ -6,8 +6,8 @@
 <div id="mainToolbar">
   <div class="tbGroup tbLeft">
     <button id="profileBtn" title="Profile — ChartSee account">C</button>
-    <!-- P0: Top bar is chart-only. Eq/Margin moved to Account card in Watchlist panel. Symbol is a BUTTON, not a free-text input - click opens Ctrl+K picker. Hidden #symbol keeps all existing sym() logic working. -->
-    <button id="symbolBtn" title="Symbol — click to search (Ctrl+K)"><span id="symbolBtnSym">XAUUSD</span><span id="symbolBtnDesc">Gold Spot / U.S. Dollar</span><span class="symbolBtnArrow">▾</span></button><input id="symbol" type="hidden" value="XAUUSD">
+    <!-- Top bar is chart-only. Account lives in bottom bar + Settings popup only (no Watchlist card). Symbol is a BUTTON, not a free-text input - click opens Ctrl+K picker. Hidden #symbol keeps all existing sym() logic working. -->
+    <button id="symbolBtn" title="Symbol — click to search (Ctrl+K)"><span id="symbolBtnSym">XAUUSD</span><span class="symbolBtnArrow">▾</span></button><input id="symbol" type="hidden" value="XAUUSD">
     <button id="alertBtn" title="+ Alert">+ Alert <span id="alertCount"></span></button>
     <span class="tbSep"></span>
     <div class="tfPill"><div class="tfbar" id="tfbar"><button data-tf="M1">1m</button><button data-tf="M5">5m</button><button data-tf="M15" class="active">15m</button><button data-tf="M30">30m</button><button data-tf="H1">1h</button><button data-tf="H4">4h</button><button data-tf="D1">D</button><button data-tf="W1">W</button><button data-tf="MN1">M</button></div><select id="customTF" title="Timeframe — native MT5 + synthetic intervals">
@@ -46,13 +46,19 @@
 <div style="margin-top:6px;font-size:10px;color:#787b86;text-align:center;line-height:1.3" id="activeToolLabel">Cross</div>
 </div>
 <div id="drawPalette"><label>Color <input id="drawColor" type="color" value="#2962ff" title="Drawing color"></label><label>Width <select id="drawWidth" title="Line width"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label><label>Extend <select id="drawExtend" title="Trend extend"><option value="none">—</option><option value="right">→</option><option value="both">↔</option></select></label><label>Style <select id="drawStyle" title="Line style"><option value="solid">—</option><option value="dashed">--</option></select></label></div>
-<!-- REMOVED 2026-12-09: #left panel (Scroll hint + Attached Scripts + Broker Symbols + Drawing) took 264px for info that belongs on the chart / in dialogs. Broker symbols was dead (never filled). Attached Scripts now lives in #chartLegend on the chart. Drawing props live in floating palette. All Drawings opens from chart legend. IDs kept hidden below so 06-Drawings / 05-Data never throw on missing element. -->
-<div id="leftCompat" style="display:none" aria-hidden="true">
-<div id="smcState"><input type="checkbox" id="showFVG" checked><input type="checkbox" id="showOB" checked><input type="checkbox" id="showBOS" checked><input type="checkbox" id="showPD" checked><input type="checkbox" id="showEMA" checked></div>
-<div id="attachedList">No script attached</div><span id="attachCount"></span><div id="symList"></div>
-<div id="drawProps"><span id="drawPropsName"></span><input id="drawPropsColor" type="color" value="#2962ff"><select id="drawPropsWidth"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select><select id="drawPropsStyle"><option value="solid">Solid</option><option value="dashed">Dashed</option></select><select id="drawPropsExtend"><option value="none">None</option><option value="right">Extend Right</option><option value="both">Extend Both</option></select><input id="drawPropsText" type="text"><button id="drawDup">Duplicate</button><button id="drawDel">Delete</button><button id="drawFlip">Flip</button><button id="drawDone">Done</button></div>
-<button id="drawingsMgrBtn">All Drawings (<span id="drawingsCount">0</span>)</button>
-</div>
+<aside id="left" style="display:none !important" aria-hidden="true" data-deleted-panel="left-removed-2026-12-10">
+<!-- #left PERMANENTLY HIDDEN 2026-12-10: Attached Scripts / Broker Symbols / Drawing panel deleted from screen. -->
+<!-- Kept hidden in DOM only so showFVG/showOB/showBOS/showPD/showEMA + attachedList + drawProps + drawingsMgrBtn still exist for JS. -->
+<!-- Visible attach/detach is now: floating 5-indicators card + Indicators dialog only. Drawings Select+Delete comes later as a new function, not #left. -->
+<div style="display:none" id="smcState"><input type="checkbox" id="showFVG" checked><input type="checkbox" id="showOB" checked><input type="checkbox" id="showBOS" checked><input type="checkbox" id="showPD" checked><input type="checkbox" id="showEMA" checked></div>
+<div class="legend">Scroll = zoom · Drag = pan · Hover = crosshair<br>Zones auto-detected from swings.</div>
+<h3>Attached scripts <span id="attachCount" class="count"></span></h3><div id="attachedList" class="hint">No script attached — run a script to attach it.</div>
+<h3>Broker symbols</h3><div id="symList"></div>
+<h3>Drawing</h3><div class="hint">Color, width, and style live in the floating palette - pick a drawing tool to show it. Select ↖ then click a drawing to edit it.</div>
+<div id="drawProps" style="display:none"><b>Selected drawing</b> <span id="drawPropsName" style="color:var(--muted)"></span><label>Color</label><input id="drawPropsColor" type="color" value="#2962ff"><label>Width</label><select id="drawPropsWidth"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select><label>Style</label><select id="drawPropsStyle"><option value="solid">Solid</option><option value="dashed">Dashed</option></select><label>Extend</label><select id="drawPropsExtend"><option value="none">None</option><option value="right">Extend Right</option><option value="both">Extend Both</option></select><label>Text / Label</label><input id="drawPropsText" type="text" placeholder="Label"><div style="display:flex;gap:5px;margin-top:9px"><button id="drawDup" class="miniBtn" style="flex:1">Duplicate</button><button id="drawDel" class="miniBtn danger" style="flex:1">Delete</button><button id="drawFlip" class="miniBtn" style="flex:1">Flip</button><button id="drawDone" class="miniBtn" style="flex:1">Done</button></div><div class="hint" style="margin-top:7px">Drag handles to resize · drag body to move · Del removes · double-click removes. Blue handle = start point (P1). Click-click also works: 1st click = P1, 2nd click = P2.</div></div>
+<button id="drawingsMgrBtn" class="miniBtn" style="width:100%;margin-top:8px">All Drawings (<span id="drawingsCount">0</span>)</button>
+<div class="hint" style="margin-top:4px">List, prove and convert every drawing.</div>
+</aside>
 <div id="center">
 <!-- v14: New Tab / Workspaces page - only New Layout + Saved Layout -->
 <div id="newTabPage" style="display:none;flex:1;overflow-y:auto;background:#000;padding:36px 48px;color:#d1d4dc">
@@ -74,7 +80,7 @@
   <div id="newTabEmpty" style="max-width:900px;margin:16px auto 0;font-size:12px;color:#858b9b;display:none">No saved workspace yet — click Create new workspace, give it a name, it opens in this tab and is saved. Create another one the same way — all of them will list here.</div>
   <div style="max-width:900px;margin:16px auto 0;font-size:12px;color:#5d6474">Each layout is independent — drawings/indicators in one never leak into another. Autosave is on: edits to a layout are saved automatically. ⋮ on a card = Rename / Duplicate / Favorite / Share / Delete.</div>
 </div>
-<div id="chartWrap"><div id="chartInfo">Loading…</div><div id="chartLegend"></div><div id="crossLabel"></div><canvas id="chart"></canvas>
+<div id="chartWrap"><div id="chartInfo">Loading…</div><div id="crossLabel"></div><canvas id="chart"></canvas>
 <div id="chartNav" title="Chart navigation"><button id="navZoomOut" title="Zoom out">−</button><button id="navZoomIn" title="Zoom in">+</button><button id="navLeft" title="Scroll left">‹</button><button id="navRight" title="Scroll right">›</button><button id="navReset" title="Reset chart view  Alt + R">↻</button></div></div>
 <div id="indPanes">
   <div class="indPane" id="rsiPaneWrap"><canvas id="rsiPane"></canvas></div>
@@ -101,17 +107,8 @@ mark(crossDown(fast, slow), label="SELL", color="red")</textarea></div>
 <div id="watchlist">Loading…</div>
 <div id="wlDetail"></div>
 <!-- P0: Account card - single place for account money. Was in top bar (Eq/Margin) + Watchlist header (BAL) + profile menu. Now only here. Collapsible, per-broker, 5s poll. -->
-<div id="acctCard" class="acctCard">
-<div class="acctCardHead" id="acctCardHead" title="Account — click to collapse/expand"><span><b>Account</b> <span id="acctCardBroker">—</span> <span id="acctCardMode" class="acctMode">DEMO</span></span><span id="acctCardToggle">▾</span></div>
-<div id="acctCardBody" class="acctCardBody">
-<div class="acctRow"><span>Balance</span><b id="acctBal">—</b></div>
-<div class="acctRow"><span>Equity</span><b id="acctEq">—</b></div>
-<div class="acctRow"><span>Margin</span><b id="acctMarg">—</b></div>
-<div class="acctRow"><span>Free Margin</span><b id="acctFree">—</b></div>
-<div class="acctRow"><span>Margin Level</span><b id="acctLevel">—</b></div>
-<div id="acctCardNote" class="acctNote">Updated every 5s from MT5.</div>
-</div>
-</div>
+<!-- Account card removed 2026-12-10: single source is bottom bar + Settings popup. No info lost. -->
+
 <div class="hint">Click to open · Shift-click opens a new chart tab · ★ removes · + adds.</div>
 </aside>
 <button id="wlExpand" title="Show watchlist">‹ Watchlist</button>
