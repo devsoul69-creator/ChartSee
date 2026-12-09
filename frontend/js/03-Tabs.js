@@ -1,7 +1,7 @@
-// ChartSee 03-Tabs.js - P3-FIXED 2026-12-09 - per-tab broker + tab reload fix.
+// ChartSee 03-Tabs.js - P4-GLOBAL-2026-12-09 - Workspaces + tabs GLOBAL, account is global, no tab flips backend.
 // If this line is MISSING when you open the file in the browser, you are loading the OLD broken file.
-window.CHARTSEE_TABS_VERSION = "P3-FIXED-2026-12-09";
-// ChartSee v42 - 03-tabs.js (file 3 of 8). Chart tabs + per-tab state save/restore.
+window.CHARTSEE_TABS_VERSION = "P4-GLOBAL-2026-12-09";
+// ChartSee v42 - 03-tabs.js (file 3 of 8). Chart tabs + per-tab state save/restore. Account is GLOBAL, not per-tab.
 // ===== Tab State Management (P0-12) =====
 // Each tab has its own isolated state
 function createTabState(symbol='XAUUSD', timeframe='M15', chartType='candles') {
@@ -11,7 +11,7 @@ function createTabState(symbol='XAUUSD', timeframe='M15', chartType='candles') {
     symbol: symbol,
     timeframe: timeframe,
     chartType: chartType,
-    account_id: (typeof acc==='function'?acc():'xm'), /* P3: tab owns its broker */
+    account_id: (function(){ try{ return (typeof acc==='function'?acc():'xm'); }catch(e){ return 'xm'; } })(), /* INFO ONLY: which account this tab was saved on. NEVER used to switch backend. Account is global (bottom bar). */
     candles: [],
     customPlots: {},
     attachedScripts: {},
@@ -54,7 +54,7 @@ function saveGlobalsToActiveTab(){
   const tab=getActiveTabState(); if(!tab) return; if(tab.kind==='newtab') return;
   if(window._tfLoading) return; // v42: TF switch in flight - candles do not match TF yet. Do not persist a mismatched (candles, TF) pair or the tab will keep showing 02:00.
   tab.candles=candles; tab.customPlots=customPlots; tab.attachedScripts=attachedScripts; tab.drawings=drawings; tab.view={...view}; tab._viewKey=window._viewKey;
-  tab.chartType=window.chartType||'candles'; tab.timeframe=window.customTfValue||tf(); tab.symbol=sym(); tab.account_id=(typeof acc==='function'?acc():'xm'); /* P3: tab remembers its broker */
+  tab.chartType=window.chartType||'candles'; tab.timeframe=window.customTfValue||tf(); tab.symbol=sym(); try{ tab.account_id=(typeof acc==='function'?acc():'xm'); }catch(e){} /* INFO ONLY: saved account for display. Load never applies it. */
   tab.chartBg=window.chartBg; tab.chartUp=window.chartUp; tab.chartDown=window.chartDown; tab.showGrid=window.showGrid; tab.chartScale=window.chartScale;
   try{ tab.cs=(typeof CS!=='undefined'?JSON.parse(JSON.stringify(CS)):tab.cs||null); }catch(e){} // V1: full Chart Style, not just 3 colors
   tab.showFVG=$('showFVG')?.checked??true; tab.showOB=$('showOB')?.checked??true; tab.showBOS=$('showBOS')?.checked??true; tab.showPD=$('showPD')?.checked??true; tab.showEMA=$('showEMA')?.checked??true;
@@ -68,7 +68,8 @@ function saveGlobalsToActiveTab(){
 function loadGlobalsFromActiveTab(){
   const tab=getActiveTabState(); if(!tab) return; if(tab.kind==='newtab') return;
   candles=tab.candles||[]; customPlots=tab.customPlots||{}; attachedScripts=tab.attachedScripts||{}; drawings=tab.drawings||[];
-  if(tab.account_id && $('account')) $('account').value=tab.account_id; /* P3: restore this tab's broker BEFORE loading its candles */
+  /* P4 GLOBAL ACCOUNT FIX: Do NOT restore tab.account_id into the dropdown. Dropdown = global account (bottom bar). Tab account is info only.
+     Old line flipped dropdown to Workspace account while backend stayed on old account, so next loadAll asked for wrong symbol format (BTCUSD# vs #BTCUSD) and showed No candles. */
   view={...(tab.view||{start:0,end:0})}; window._viewKey=tab._viewKey||null;
   window.chartType=tab.chartType||'candles'; window.customTfValue=tab.timeframe||'M15';
   $('symbol').value=tab.symbol||'XAUUSD'; setTFUI(tab.timeframe||'M15'); $('chartType').value=tab.chartType||'candles';
@@ -94,8 +95,11 @@ function updateActiveTabMeta(){
 // ===== Task 1 fix: missing tab functions - these were called but never defined, so initChartTabs()/renderChartTabs()/openNewChartTab() threw ReferenceError =====
 function persistTabs(){
   try{
-    const toSave=chartTabs.filter(tab=>tab.kind!=='newtab').map(tab=>({id:tab.id, symbol:tab.symbol, timeframe:tab.timeframe, chartType:tab.chartType, view:tab.view, _viewKey:tab._viewKey, drawings:tab.drawings||[], chartBg:tab.chartBg, chartUp:tab.chartUp, chartDown:tab.chartDown, showGrid:tab.showGrid, chartScale:tab.chartScale, showFVG:tab.showFVG, showOB:tab.showOB, showBOS:tab.showBOS, showPD:tab.showPD, showEMA:tab.showEMA, account_id:tab.account_id}));
-    if(!toSave.length) return; localStorage.setItem(CHART_TAB_KEY, JSON.stringify({tabs:toSave, activeTabId}));
+    // P4: Save FULL tab state. Old version dropped attachedScripts, customPlots, cs, layout link, replay, tool state,
+    // so after a reload tabs lost indicators and lost their Workspace link (next Save created a duplicate Workspace).
+    // Candles are intentionally NOT saved - they are reloaded fresh via loadAll() to keep localStorage small.
+    const toSave=chartTabs.filter(tab=>tab.kind!=='newtab').map(tab=>({id:tab.id, symbol:tab.symbol, timeframe:tab.timeframe, chartType:tab.chartType, view:tab.view, _viewKey:tab._viewKey, drawings:tab.drawings||[], attachedScripts:tab.attachedScripts||{}, customPlots:tab.customPlots||{}, cs:tab.cs||null, layoutName:tab.layoutName||null, layoutTime:tab.layoutTime||null, chartBg:tab.chartBg, chartUp:tab.chartUp, chartDown:tab.chartDown, showGrid:tab.showGrid, chartScale:tab.chartScale, showFVG:tab.showFVG, showOB:tab.showOB, showBOS:tab.showBOS, showPD:tab.showPD, showEMA:tab.showEMA, hideDrawings:tab.hideDrawings||false, hideIndicators:tab.hideIndicators||false, replayMode:tab.replayMode||false, replayIdx:tab.replayIdx||0, replayPhase:tab.replayPhase??3, activeTool:tab.activeTool||'cross', magnetMode:tab.magnetMode||'off', account_id:tab.account_id}));
+    if(!toSave.length){ localStorage.removeItem(CHART_TAB_KEY); return; } localStorage.setItem(CHART_TAB_KEY, JSON.stringify({tabs:toSave, activeTabId}));
   }catch(e){}
 }
 function renderChartTabs(){
@@ -105,7 +109,7 @@ function renderChartTabs(){
     const d=document.createElement('div');
     d.className='chartTab'+(tab.id===activeTabId?' active':'');
     if(tab.kind==='newtab'){ d.classList.add('is-newtab'); d.innerHTML='<span class="tabSym">New tab</span><span class="tabX" title="Close tab">×</span>'; d.onclick=()=>{ if(tab.id!==activeTabId) switchToTab(tab.id); }; const _x=d.querySelector('.tabX'); _x.onclick=(e)=>{ e.stopPropagation(); closeChartTab(tab.id); }; el.appendChild(d); return; }
-    let _lp=(tab.candles&&tab.candles.length?tab.candles[tab.candles.length-1].close:(tab.id===activeTabId&&candles.length?candles[candles.length-1].close:null)); let _set2={}; try{_set2=JSON.parse(localStorage.getItem('chartsee_app_settings')||'{}');}catch(e){} let _isActiveTab=(tab.id===activeTabId); let _showPrice=_set2.tabLastPrice!==false, _showPct=_set2.tabChangePct!==false, _showTicker=_set2.tabTicker!==false, _showIcon=_set2.tabChangeIcon!==false, _showLogo=_set2.tabLogo!==false, _showLayout=_set2.tabLayout!==false; /* V1 Workspaces: price + change on EVERY tab, not just active. Inactive tabs use their own saved candles. */ let _chg=''; if((_showPct||_showIcon) && tab.candles && tab.candles.length>1){ let _o=tab.candles[0].close, _c=tab.candles[tab.candles.length-1].close; let _pp=((_c-_o)/_o*100); let _ic=_showIcon?(_pp>=0?'▲ ':'▼ '):''; let _pc=_showPct?Math.abs(_pp).toFixed(2)+'%':''; if(_ic||_pc) _chg='<span class="tabTf" style="color:'+(_pp>=0?'#089981':'#f23645')+'">'+_ic+_pc+'</span>'; } let _logo=_showLogo?'<span style="width:8px;height:8px;border-radius:50%;background:#2962ff;display:inline-block"></span>':''; d.innerHTML=_logo+'<span class="tabSym">'+(_showTicker?(tab.symbol||'XAUUSD'):'')+'</span>'+(_showPrice&&_lp!=null?'<span class="tabPrice">'+_lp.toFixed(2)+'</span>':'')+_chg+(_showLayout?'<span class="tabTf">'+tfLabel(tab.timeframe||'M15')+'</span>':'')+'<span class="tabX" title="Close tab">×</span>';
+    let _lp=(tab.candles&&tab.candles.length?tab.candles[tab.candles.length-1].close:(tab.id===activeTabId&&candles.length?candles[candles.length-1].close:null)); let _set2={}; try{_set2=JSON.parse(localStorage.getItem('chartsee_app_settings')||'{}');}catch(e){} let _isActiveTab=(tab.id===activeTabId); let _showPrice=_set2.tabLastPrice!==false, _showPct=_set2.tabChangePct!==false, _showTicker=_set2.tabTicker!==false, _showIcon=_set2.tabChangeIcon!==false, _showLogo=_set2.tabLogo!==false, _showLayout=_set2.tabLayout!==false; /* V1 Workspaces: price + change on EVERY tab, not just active. Inactive tabs use their own saved candles. P4: % uses today's open, not first candle 2000 bars ago. */ let _chg=''; if((_showPct||_showIcon) && tab.candles && tab.candles.length>1){ let _c=tab.candles[tab.candles.length-1].close; let _o=tab.candles[tab.candles.length-2].close; try{ let _today=new Date(); _today.setHours(0,0,0,0); let _dayOpen=null; for(let _i=0;_i<tab.candles.length;_i++){ let _t=tab.candles[_i].time; let _d=(_t>1e12?new Date(_t):new Date(_t*1000)); if(_d>=_today){ _dayOpen=tab.candles[_i].open!=null?tab.candles[_i].open:tab.candles[_i].close; break; } } if(_dayOpen!=null) _o=_dayOpen; }catch(e){} let _pp=((_c-_o)/_o*100); let _ic=_showIcon?(_pp>=0?'▲ ':'▼ '):''; let _pc=_showPct?Math.abs(_pp).toFixed(2)+'%':''; if(_ic||_pc) _chg='<span class="tabTf" style="color:'+(_pp>=0?'#089981':'#f23645')+'">'+_ic+_pc+'</span>'; } let _logo=_showLogo?'<span style="width:8px;height:8px;border-radius:50%;background:#2962ff;display:inline-block"></span>':''; d.innerHTML=_logo+'<span class="tabSym">'+(_showTicker?(tab.symbol||'XAUUSD'):'')+'</span>'+(_showPrice&&_lp!=null?'<span class="tabPrice">'+_lp.toFixed(2)+'</span>':'')+_chg+(_showLayout?'<span class="tabTf">'+tfLabel(tab.timeframe||'M15')+'</span>':'')+'<span class="tabX" title="Close tab">×</span>';
     d.onclick=()=>{ if(tab.id!==activeTabId) switchToTab(tab.id); };
     const x=d.querySelector('.tabX');
     x.onclick=(e)=>{ e.stopPropagation(); closeChartTab(tab.id); };
@@ -116,11 +120,9 @@ function renderChartTabs(){
 function showNewTabPage(){ let np=$('newTabPage'), cw=$('chartWrap'), ip=$('indPanes'); if(np) np.style.display='block'; if(cw) cw.style.display='none'; if(ip) ip.style.display='none'; refreshNewTabPage(); }
 function showChartPage(){ let np=$('newTabPage'), cw=$('chartWrap'), ip=$('indPanes'); if(np) np.style.display='none'; if(cw) cw.style.display='block'; if(ip) ip.style.display=''; }
 
-// Helper for explicit Connect only (bottom bar / dropdown). NOT used by Workspaces or tabs — those keep the current account.
-// Root cause: loadGlobals / openLayout only set the dropdown value $('account').value = tab.account_id.
-// The dropdown is UI only. The backend stays on the old account until POST /connect is called.
-// So an XM workspace opened while on HFM loaded HFM candles with an XM symbol (BTCUSD# vs #BTCUSD).
-// Fix: this helper is the ONE place that switches the backend. Every tab / workspace open must go through it.
+// Helper for explicit Connect ONLY (bottom bar / dropdown / Accounts dialog). NOT used by Workspaces or tabs - those keep the current account.
+// This is the ONE place that calls POST /connect to switch the backend. Tabs and Workspaces never call it.
+// Old bug: loadGlobals set dropdown to tab.account_id without calling /connect, so dropdown and backend diverged and loadAll asked for the wrong symbol format.
 function switchBackendAccount(accountId, force){
   try{
     let want=(accountId||'').toLowerCase();
@@ -146,7 +148,7 @@ function openLayoutInCurrentTab(lay){ // v17+18: open in CURRENT tab, restore FU
   // The account is chosen by the user in the bottom bar, not by the Workspace.
   // If the Workspace was saved on another account, its symbol is translated in loadAll (BTCUSD# -> #BTCUSD on HFM, XAUUSD <-> GOLD#).
   // Old behaviour (switch backend on open) broke here: XM terminal is not running while on HFM, so /connect could not give candles and the tab opened as "No candles" on the wrong broker.
-  let _apply=(tab)=>{ tab.kind='chart'; tab.symbol=(lay.sym||'XAUUSD').toUpperCase(); tab.timeframe=lay.tf||'M15'; tab.chartType=lay.chartType||'candles'; tab.drawings=JSON.parse(JSON.stringify(lay.drawings||[])); tab.candles=[]; tab.customPlots=JSON.parse(JSON.stringify(lay.customPlots||{})); tab.attachedScripts=JSON.parse(JSON.stringify(lay.attachedScripts||{})); tab.view={start:0,end:0}; tab._viewKey=null; tab.layoutName=lay.name; tab.layoutTime=lay.time; tab.cs=lay.cs?JSON.parse(JSON.stringify(lay.cs)):tab.cs||null; tab.view=lay.view?JSON.parse(JSON.stringify(lay.view)):{start:0,end:0}; tab._viewKey=null; if(lay.account_id) tab.account_id=lay.account_id; if(lay.chartBg) tab.chartBg=lay.chartBg; if(lay.chartUp) tab.chartUp=lay.chartUp; if(lay.chartDown) tab.chartDown=lay.chartDown; if(lay.showGrid!==undefined) tab.showGrid=lay.showGrid; if(lay.chartScale) tab.chartScale=lay.chartScale; if(lay.showFVG!==undefined) tab.showFVG=lay.showFVG; if(lay.showOB!==undefined) tab.showOB=lay.showOB; if(lay.showBOS!==undefined) tab.showBOS=lay.showBOS; if(lay.showPD!==undefined) tab.showPD=lay.showPD; if(lay.showEMA!==undefined) tab.showEMA=lay.showEMA; };
+  let _apply=(tab)=>{ tab.kind='chart'; tab.symbol=(lay.sym||'XAUUSD').toUpperCase(); tab.timeframe=lay.tf||'M15'; tab.chartType=lay.chartType||'candles'; tab.drawings=JSON.parse(JSON.stringify(lay.drawings||[])); tab.candles=[]; tab.customPlots=JSON.parse(JSON.stringify(lay.customPlots||{})); tab.attachedScripts=JSON.parse(JSON.stringify(lay.attachedScripts||{})); tab.layoutName=lay.name; tab.layoutTime=lay.time; tab.cs=lay.cs?JSON.parse(JSON.stringify(lay.cs)):tab.cs||null; tab.view=lay.view?JSON.parse(JSON.stringify(lay.view)):{start:0,end:0}; tab._viewKey=lay._viewKey||null; if(lay.account_id) tab.account_id=lay.account_id; /* INFO ONLY - loadGlobals never applies it, so dropdown stays on current global account */ if(lay.chartBg) tab.chartBg=lay.chartBg; if(lay.chartUp) tab.chartUp=lay.chartUp; if(lay.chartDown) tab.chartDown=lay.chartDown; if(lay.showGrid!==undefined) tab.showGrid=lay.showGrid; if(lay.chartScale) tab.chartScale=lay.chartScale; if(lay.showFVG!==undefined) tab.showFVG=lay.showFVG; if(lay.showOB!==undefined) tab.showOB=lay.showOB; if(lay.showBOS!==undefined) tab.showBOS=lay.showBOS; if(lay.showPD!==undefined) tab.showPD=lay.showPD; if(lay.showEMA!==undefined) tab.showEMA=lay.showEMA; };
   _apply(cur);
   loadGlobalsFromActiveTab(); renderChartTabs(); showChartPage(); candles=[]; draw(); loadAll(); log('Opened workspace: '+(lay.name||'')+' in this tab'); }
 function refreshNewTabPage(){ try{
@@ -210,14 +212,11 @@ function switchToTab(id){
   let next=getActiveTabState();
   renderChartTabs();
   if(next && next.kind==='newtab'){ showNewTabPage(); return; }
-  // Tabs do NOT switch the backend. The account is global (bottom bar). Switching tabs keeps the current account and translates the symbol in loadAll.
-  // Old behaviour tried to /connect to the tab's saved account, but that account's terminal is usually not running, so the tab opened as "No candles".
-  // Keep the dropdown as it was before loadGlobals overwrote it: restore current account after loadGlobals.
-  let _keepAcc=''; try{ _keepAcc=(typeof acc==='function'?acc():''); }catch(e){}
+  // P4: Tabs do NOT switch the backend. Account is global (bottom bar). Switching tabs keeps current account and translates symbol in loadAll.
+  // loadGlobals no longer touches the dropdown, so no _keepAcc workaround is needed here.
   loadGlobalsFromActiveTab();
-  try{ if(_keepAcc && $('account')) $('account').value=_keepAcc; if(next) next.account_id=_keepAcc||next.account_id; }catch(e){}
   showChartPage();
-  candles=[]; draw(); loadAll(); /* P3: always reload fresh */
+  candles=[]; draw(); loadAll(); /* P4: always reload fresh */
 }
 function closeChartTab(id){
   if(chartTabs.length<=1){ log('Cannot close last tab'); return; }
@@ -231,7 +230,7 @@ function closeChartTab(id){
     let nxt=getActiveTabState();
     renderChartTabs();
     if(nxt && nxt.kind==='newtab'){ showNewTabPage(); }
-    else { let _keepAcc=''; try{ _keepAcc=(typeof acc==='function'?acc():''); }catch(e){} loadGlobalsFromActiveTab(); try{ if(_keepAcc && $('account')) $('account').value=_keepAcc; }catch(e){} showChartPage(); candles=[]; draw(); loadAll(); } /* P3: always reload fresh */
+    else { loadGlobalsFromActiveTab(); showChartPage(); candles=[]; draw(); loadAll(); } /* P4: always reload fresh, account stays global */
   } else {
     renderChartTabs();
   }
@@ -251,8 +250,10 @@ function initChartTabs(){
       tab.chartBg=s.chartBg||tab.chartBg; tab.chartUp=s.chartUp||tab.chartUp; tab.chartDown=s.chartDown||tab.chartDown;
       tab.showGrid=s.showGrid!==false; tab.chartScale=s.chartScale||tab.chartScale;
       tab.showFVG=s.showFVG!==false; tab.showOB=s.showOB!==false; tab.showBOS=s.showBOS!==false; tab.showPD=s.showPD!==false; tab.showEMA=s.showEMA!==false;
-      tab.account_id=s.account_id||tab.account_id; /* P3: restored tab keeps its saved broker */
-      tab.candles=[]; tab.customPlots={}; tab.attachedScripts={};
+      tab.hideDrawings=s.hideDrawings||false; tab.hideIndicators=s.hideIndicators||false; tab.replayMode=s.replayMode||false; tab.replayIdx=s.replayIdx||0; tab.replayPhase=s.replayPhase??3; tab.activeTool=s.activeTool||'cross'; tab.magnetMode=s.magnetMode||'off';
+      tab.account_id=s.account_id||tab.account_id; /* INFO ONLY - never applied to dropdown */
+      tab.layoutName=s.layoutName||null; tab.layoutTime=s.layoutTime||null; tab.cs=s.cs?JSON.parse(JSON.stringify(s.cs)):tab.cs||null;
+      tab.candles=[]; tab.customPlots=s.customPlots||{}; tab.attachedScripts=s.attachedScripts||{};
       return tab;
     });
     activeTabId=restored.activeTabId;

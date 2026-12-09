@@ -31,3 +31,13 @@ target/
 node_modules/ 
 *.rlib 
 *.rmeta 
+.vs/
+.github/
+build/
+data/
+Docs/
+mq5/
+order_test.json
+server.spec
+test_min.py
+test_paths.py
