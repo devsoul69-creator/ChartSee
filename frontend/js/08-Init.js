@@ -4,7 +4,9 @@ refreshLayoutList();
 
 // v19 top bar helpers
 try{ $('profileBtn').onclick=()=>{ $('appMenu').classList.toggle('open'); }; }catch(e){}
-try{ let _ch=$('acctChips'); if(_ch) _ch.onclick=()=>{ $('appMenu').classList.add('open'); }; }catch(e){}
+  // P0: acctChips removed. Account card collapse + symbol button sync on init.
+  try{ let _ah=$('acctCardHead'); if(_ah) _ah.onclick=()=>{ let _c=$('acctCard'); if(_c) _c.classList.toggle('collapsed'); }; }catch(e){}
+  try{ if(typeof syncSymbolBtn==='function') syncSymbolBtn(); }catch(e){}
 try{ let _cm=$('appMenuConnect'); if(_cm) _cm.onclick=()=>{ $('appMenu').classList.remove('open'); let _c=$('connect'); if(_c) _c.click(); }; }catch(e){}
 try{ let _k=$('appMenuKill'); if(_k) _k.onclick=()=>{ $('appMenu').classList.remove('open'); let _kk=$('killInSettings'); if(_kk) _kk.click(); }; }catch(e){} try{ let _a=$('appMenuAccounts'); if(_a) _a.onclick=()=>{ $('appMenu').classList.remove('open'); openAccountsDialog(); }; }catch(e){}
 

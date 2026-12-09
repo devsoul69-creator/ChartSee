@@ -35,7 +35,7 @@ function createTabState(symbol='XAUUSD', timeframe='M15', chartType='candles') {
     replayMode: false,
     replayIdx: 0,
     replayPhase: 3,
-    layoutSym: null, layoutTf: null, // P7: symbol/timeframe the linked Workspace had when this tab opened it. Used to detect fork.
+    layoutSym: null, layoutTf: null, // P7: symbol/timeframe the linked Workspace had when this tab opened it.
     // Drawing tool state
     activeTool: 'cross',
     magnetMode: 'off',
@@ -50,19 +50,14 @@ function createTabState(symbol='XAUUSD', timeframe='M15', chartType='candles') {
 // ===== Chart tabs =====
 const CHART_TAB_KEY='chartsee_tabs';
 // ===== P5 PER-BROKER + P7 WORKSPACE IDENTITY =====
-// Tabs + Workspaces are per-broker: chartsee_tabs_xm / chartsee_tabs_hfm, chartsee_layouts_xm / chartsee_layouts_hfm.
-// Workspace identity = time (unique ID), NOT name, NOT symbol. A Tab links to a Workspace via layoutTime + layoutSym + layoutTf.
-// Rule: Changing symbol/timeframe FORKS the tab - it unlinks from the old Workspace. Save then creates a NEW Workspace, never overwrites the old one.
-// Rule: Workspace NEVER changes on tab switch / autosave. Only explicit Save Workspace changes it. This fixes silent overwrite of Favorites.
 function getCurrentAccountId(){ try{ let a=(typeof acc==='function'?acc():'xm')||'xm'; return String(a).toLowerCase(); }catch(e){ return 'xm'; } }
 function getTabsKey(accountId){ let a=String(accountId||getCurrentAccountId()||'xm').toLowerCase(); return CHART_TAB_KEY+'_'+a; }
 function getLayoutsKey(accountId){ let a=String(accountId||getCurrentAccountId()||'xm').toLowerCase(); return 'chartsee_layouts_'+a; }
 function getLayoutsFor(accountId){ try{ return JSON.parse(localStorage.getItem(getLayoutsKey(accountId))||'[]'); }catch(e){ return []; } }
 function setLayoutsFor(accountId, arr){ try{ localStorage.setItem(getLayoutsKey(accountId), JSON.stringify(arr||[])); }catch(e){} }
-function migrateLegacyStorage(){ try{ let cur=getCurrentAccountId(); // P7: Split global by account_id, not copy-all to current broker. Old copy-all made both brokers show same list.
-  let _g=[]; try{ _g=JSON.parse(localStorage.getItem('chartsee_layouts')||'[]'); }catch(e){ _g=[]; }
+function migrateLegacyStorage(){ try{ let cur=getCurrentAccountId(); let _g=[]; try{ _g=JSON.parse(localStorage.getItem('chartsee_layouts')||'[]'); }catch(e){ _g=[]; }
   if(_g.length){ let _xm=_g.filter(x=>(x.account_id||'').toLowerCase()==='xm'); let _hfm=_g.filter(x=>(x.account_id||'').toLowerCase()==='hfm'); let _none=_g.filter(x=>!x.account_id);
-    if(!localStorage.getItem(getLayoutsKey('xm')) && (_xm.length||_none.length)) localStorage.setItem(getLayoutsKey('xm'), JSON.stringify(_xm.concat(_none.filter((_,i)=>cur==='xm'&&i===0?true:false)))); // no-account goes to current broker only, once
+    if(!localStorage.getItem(getLayoutsKey('xm')) && (_xm.length||_none.length)) localStorage.setItem(getLayoutsKey('xm'), JSON.stringify(_xm.concat(_none.filter((_,i)=>cur==='xm'&&i===0?true:false))));
     if(!localStorage.getItem(getLayoutsKey('hfm')) && _hfm.length) localStorage.setItem(getLayoutsKey('hfm'), JSON.stringify(_hfm));
     if(!localStorage.getItem(getLayoutsKey(cur)) && !_xm.length && !_hfm.length && _none.length) localStorage.setItem(getLayoutsKey(cur), JSON.stringify(_none));
   }
@@ -89,7 +84,6 @@ function loadTabsForAccount(accountId){
   loadGlobalsFromActiveTab(); renderChartTabs(); showChartPage(); candles=[]; draw(); loadAll();
 }
 window.chartseeOnAccountChanged=function(newAccountId){ try{ loadTabsForAccount(newAccountId); }catch(e){} };
-// P7: If linked tab's symbol/timeframe no longer matches the Workspace it came from, it is a FORK - unlink it so Save creates NEW, not overwrites old.
 function unlinkTabIfSymbolChanged(tab){ try{ if(!tab || !tab.layoutTime) return false; let _sym=(tab.symbol||'').toUpperCase(); let _tf=tab.timeframe||''; let _ls=(tab.layoutSym||'').toUpperCase(); let _lt=tab.layoutTf||''; if(_ls && _sym!==_ls || _lt && _tf!==_lt){ let _old=tab.layoutName||'Workspace'; tab.layoutTime=null; tab.layoutName=null; tab.layoutSym=null; tab.layoutTf=null; try{ if(typeof updateLayoutNameLabel==='function') updateLayoutNameLabel(); }catch(e){} log('Symbol changed ('+_ls+' '+_lt+' -> '+_sym+' '+_tf+') - tab unlinked from "'+_old+'". Save Workspace will create a NEW Workspace, old one untouched.'); return true; } }catch(e){} return false; }
 let chartTabs=[], activeTabId=null;
 function getActiveTabState(){ return chartTabs.find(t=>t.id===activeTabId)||chartTabs[0]; }
@@ -105,7 +99,7 @@ function saveGlobalsToActiveTab(){
   tab.activeTool=activeTool; tab.magnetMode=magnetMode; tab.selectedDrawing=selectedDrawing; tab.dragMode=dragMode; tab.dragOffset=dragOffset;
   tab.pendingPoints=[...pendingPoints]; tab.brushPoints=[...brushPoints]; tab.hideDrawings=hideDrawings; tab.hideIndicators=hideIndicators;
   tab.time=Date.now();
-  // P7: NO autosave to Workspace. Workspace only changes on explicit Save Workspace. Old autosave overwrote Favorite on every tab switch / symbol change.
+  // P7: NO autosave to Workspace. Workspace only changes on explicit Save Workspace.
   try{ unlinkTabIfSymbolChanged(tab); }catch(e){}
   try{ if(tab.layoutTime){ let _all=JSON.parse(localStorage.getItem(getLayoutsKey())||'[]'); let _idx=_all.findIndex(x=>String(x.time)===String(tab.layoutTime)); if(_idx>=0){ _all[_idx].sym=tab.symbol; _all[_idx].tf=tab.timeframe; _all[_idx].chartType=tab.chartType; _all[_idx].drawings=tab.drawings||[]; _all[_idx].attachedScripts=tab.attachedScripts||{}; _all[_idx].customPlots=tab.customPlots||{}; _all[_idx].chartBg=tab.chartBg; _all[_idx].chartUp=tab.chartUp; _all[_idx].chartDown=tab.chartDown; _all[_idx].showGrid=tab.showGrid; _all[_idx].chartScale=tab.chartScale; _all[_idx].showFVG=tab.showFVG; _all[_idx].showOB=tab.showOB; _all[_idx].showBOS=tab.showBOS; _all[_idx].showPD=tab.showPD; _all[_idx].showEMA=tab.showEMA; _all[_idx].cs=tab.cs||_all[_idx].cs||null; _all[_idx].view=tab.view||_all[_idx].view||{start:0,end:0}; _all[_idx].account_id=tab.account_id||_all[_idx].account_id||null; _all[_idx].time=tab.layoutTime; localStorage.setItem(getLayoutsKey(), JSON.stringify(_all)); try{ markLayoutSaved(); updateLayoutNameLabel(); }catch(e){} } } }catch(e){}
 }
@@ -116,7 +110,7 @@ function loadGlobalsFromActiveTab(){
      Old line flipped dropdown to Workspace account while backend stayed on old account, so next loadAll asked for wrong symbol format (BTCUSD# vs #BTCUSD) and showed No candles. */
   view={...(tab.view||{start:0,end:0})}; window._viewKey=tab._viewKey||null;
   window.chartType=tab.chartType||'candles'; window.customTfValue=tab.timeframe||'M15';
-  $('symbol').value=tab.symbol||'XAUUSD'; setTFUI(tab.timeframe||'M15'); $('chartType').value=tab.chartType||'candles';
+  $('symbol').value=tab.symbol||'XAUUSD'; try{ if(typeof syncSymbolBtn==='function') syncSymbolBtn(); }catch(e){} setTFUI(tab.timeframe||'M15'); $('chartType').value=tab.chartType||'candles';
   window.chartBg=tab.chartBg||CHART_DEFAULTS.bg; window.chartUp=tab.chartUp||CHART_DEFAULTS.up; window.chartDown=tab.chartDown||CHART_DEFAULTS.down; window.showGrid=tab.showGrid!==false; window.chartScale=tab.chartScale||CHART_DEFAULTS.scale;
   try{ if(tab.cs && typeof CS!=='undefined'){ CS=Object.assign({}, (typeof CS_DEFAULTS!=='undefined'?CS_DEFAULTS:{}), tab.cs); if(typeof csApply==='function') csApply(false); } }catch(e){} // V1: restore full Chart Style
   let aw=$('chartWrap'); if(aw) aw.style.background=window.chartBg;
@@ -133,7 +127,6 @@ function loadGlobalsFromActiveTab(){
 function updateActiveTabMeta(){
   const tab=getActiveTabState(); if(!tab) return;
   tab.symbol=sym(); tab.timeframe=tf(); tab.chartType=window.chartType||'candles';
-  // P7: Symbol/TF change forks the tab immediately - unlink so Save creates NEW, not overwrites old Favorite.
   try{ unlinkTabIfSymbolChanged(tab); }catch(e){}
   renderChartTabs();
 }
@@ -320,15 +313,14 @@ function initChartTabs(){
 // If the current tab is already linked to a Workspace with the same name, update it in place. Otherwise create a new one.
 function saveCurrentWorkspace(name, fav){
   try{
-    saveGlobalsToActiveTab(); // P7: saveGlobals now UNLINKS if symbol changed, so this Save will create NEW, not overwrite old.
+    saveGlobalsToActiveTab();
     let cur=getActiveTabState(); if(!cur || cur.kind==='newtab'){ log('Open a chart first, then Save Workspace.'); return null; }
     let _name=(name||'').trim()||((cur.symbol||'XAUUSD')+' '+(cur.timeframe||'M15'));
-    let _all=getLayoutsFor(); // P7 PER-BROKER
+    let _all=getLayoutsFor();
     let _idx=-1;
-    // P7: Only update if tab is STILL linked (same symbol/timeframe). NEVER overwrite by name. Name is not identity.
     if(cur.layoutTime) _idx=_all.findIndex(x=>String(x.time)===String(cur.layoutTime));
     let _lay={ name:_name, sym:cur.symbol||'XAUUSD', tf:cur.timeframe||'M15', chartType:cur.chartType||'candles', drawings:JSON.parse(JSON.stringify(cur.drawings||[])), attachedScripts:JSON.parse(JSON.stringify(cur.attachedScripts||{})), customPlots:JSON.parse(JSON.stringify(cur.customPlots||{})), chartBg:cur.chartBg, chartUp:cur.chartUp, chartDown:cur.chartDown, showGrid:cur.showGrid, chartScale:cur.chartScale, showFVG:cur.showFVG, showOB:cur.showOB, showBOS:cur.showBOS, showPD:cur.showPD, showEMA:cur.showEMA, cs:cur.cs?JSON.parse(JSON.stringify(cur.cs)):((typeof CS!=='undefined')?JSON.parse(JSON.stringify(CS)):null), view:cur.view?JSON.parse(JSON.stringify(cur.view)):{start:0,end:0}, account_id:cur.account_id||((typeof acc==='function')?acc():'xm'), time:Date.now(), fav:!!fav };
-    if(_idx>=0){ _lay.time=_all[_idx].time; _lay.fav=(fav!==undefined)?!!fav:!!_all[_idx].fav; _all[_idx]=_lay; log('Workspace UPDATED: '+_name+' ('+_lay.sym+' '+_lay.tf+') - same Workspace, old symbol kept as same chart'); }
+    if(_idx>=0){ _lay.time=_all[_idx].time; _lay.fav=(fav!==undefined)?!!fav:!!_all[_idx].fav; _all[_idx]=_lay; log('Workspace UPDATED: '+_name+' ('+_lay.sym+' '+_lay.tf+') - same Workspace'); }
     else { _all.push(_lay); log('Workspace saved as NEW: '+_name+' ('+_lay.sym+' '+_lay.tf+') for '+getCurrentAccountId().toUpperCase()+' - previous Workspace untouched'); }
     setLayoutsFor(getCurrentAccountId(), _all);
     cur.layoutName=_lay.name; cur.layoutTime=_lay.time; cur.layoutSym=_lay.sym; cur.layoutTf=_lay.tf;

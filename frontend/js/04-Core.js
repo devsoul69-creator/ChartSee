@@ -12,7 +12,9 @@ let drawStart=null; // v34: P1 of a 2-point drawing - was never declared, so dra
 // every catch block that logs. Old code also did logPanel.textContent=... which deleted
 // #logPanelHead + #logBody + Clear/Close buttons. Now: write to #logBody only, null-safe.
 function log(m){ try{ let body=$('logBody'); let line=new Date().toLocaleTimeString()+' '+String(m); if(body){ body.textContent=line+'\n'+body.textContent; } let hint=$('logHint'); if(hint){ hint.textContent=String(m).slice(0,90); if(window.csAutoHideToasts!==false){ try{ clearTimeout(window._logHintT); window._logHintT=setTimeout(()=>{ try{ let h2=$('logHint'); if(h2) h2.textContent=''; }catch(e){} },5000); }catch(e){} } } }catch(e){} }
-function acc(){return $('account').value} function sym(){return (($('symbol').value||'XAUUSD').trim().toUpperCase())} function tf(){return window.customTfValue||document.querySelector('#tfbar button.active')?.dataset.tf||'M15'}
+function acc(){return $('account').value} function sym(){return (($('symbol').value||'XAUUSD').trim().toUpperCase())}
+ // P0: Symbol button label - single place that syncs button from hidden #symbol state. Called from loadGlobals, loadAll, symDialogPick, watchlist click.
+ function syncSymbolBtn(){ try{ let s=sym(); let b=$('symbolBtnSym'); if(b) b.textContent=s; let d=$('symbolBtnDesc'); if(d){ let desc=''; try{ if(typeof wlDesc==='function') desc=wlDesc(s); }catch(e){} d.textContent=desc||s; } }catch(e){} } function tf(){return window.customTfValue||document.querySelector('#tfbar button.active')?.dataset.tf||'M15'}
 // ---- chart theme / render state (P0-01) ----
 
 // v34: Chart Settings - single source of truth, live preview, Cancel restores
@@ -378,6 +380,7 @@ if(window.csStatusChange&&_lb&&vis.length>1){ let _pc=vis[vis.length-2].close; l
 if(window.csStatusVolume&&_lb&&_lb.volume!=null) _parts.push('Vol '+_lb.volume);
 _parts.push('<span style="color:#6d7486">· '+vis.length+' bars · last</span> <b>'+(_lb?_lb.close.toFixed(_p):'—')+'</b>');
 return _parts.join(' · '); })();
+ try{ if(typeof renderChartLegend==='function') renderChartLegend(vis); }catch(e){}
  drawIndicatorPanes();
 }
 let leftRegistry=[];
@@ -389,6 +392,36 @@ const LEFT_CODE_MAP={
 };
 function leftSmcId(n){ return n==='SMC_BOS'?'showBOS':(n==='SMC_FVG'?'showFVG':null); }
 function isIndAttached(n){ let sid=leftSmcId(n); if(sid) return $(sid).checked; return !!attachedScripts[n]; }
+// ===== Chart legend 2026-12-09: Attached indicators live ON the chart, like reference screenshot =====
+let _legendCollapsed=false;
+function renderChartLegend(vis){
+  let el=$('chartLegend'); if(!el) return;
+  try{
+    let names=[]; try{ names=Object.keys(attachedScripts||{}); }catch(e){ names=[]; }
+    let smc=[]; try{ if($('showFVG') && $('showFVG').checked) smc.push('FVG'); if($('showOB') && $('showOB').checked) smc.push('OB'); if($('showBOS') && $('showBOS').checked) smc.push('BOS/CHOCH'); if($('showPD') && $('showPD').checked) smc.push('PD'); if($('showEMA') && $('showEMA').checked) smc.push('EMA'); }catch(e){}
+    let total=names.length+smc.length;
+    let last=null; try{ let _v=vis||candles||[]; if(_v.length) last=_v[_v.length-1]; }catch(e){}
+    let volHtml=''; if(last && last.volume!=null){ let v=Number(last.volume); let vs=v>=1000000?(v/1000000).toFixed(2)+'M':(v>=1000?(v/1000).toFixed(2)+'K':v.toFixed(0)); volHtml='<div class="lgVol">Vol '+vs+'</div>'; }
+    let head='<div class="lgHead" id="lgHead"><span>'+total+' indicator'+(total===1?'':'s')+'</span><span class="lgCount">'+(total?'':' - no script attached')+'</span><span style="margin-left:auto"><button id="lgHideAll" title="Hide / show all indicators">👁️</button><button id="lgCollapse" title="Collapse">'+(_legendCollapsed?'▸':'▾')+'</button></span></div>';
+    if(_legendCollapsed){ el.innerHTML=volHtml+head; bindLegendHead(); return; }
+    let rows='';
+    names.forEach(n=>{
+      let s=null; try{ s=attachedScripts[n]||{}; }catch(e){}
+      let off=s && s.enabled===false;
+      let vals=''; try{ let plots=s.plots||{}; let parts=[]; Object.keys(plots).forEach(pk=>{ let arr=plots[pk]; if(!Array.isArray(arr)) return; let v=null; for(let i=arr.length-1;i>=0;i--){ if(arr[i]!=null && isFinite(arr[i])){ v=Number(arr[i]); break; } } if(v!=null) parts.push(pk+' <b>'+v.toFixed(2)+'</b>'); }); vals=parts.join(' • '); if(!vals && s.zones) vals=(s.zones||[]).length+' zones'; }catch(e){}
+      rows+='<div class="lgInd'+(off?' off':'')+'"><span class="lgEye" data-lg="toggle" data-n="'+String(n).replace(/"/g,'&quot;')+'" title="Hide / show">'+(off?'👁️‍🗨️':'👁️')+'</span><span class="lgName">'+String(n).replace(/</g,'&lt;')+'</span><span class="lgVals">'+vals+'</span><button data-lg="settings" data-n="'+String(n).replace(/"/g,'&quot;')+'" title="Settings">⚙️</button><button data-lg="detach" data-n="'+String(n).replace(/"/g,'&quot;')+'" title="Detach">✕</button></div>';
+    });
+    smc.forEach(n=>{ rows+='<div class="lgInd"><span class="lgEye">👁️</span><span class="lgName">'+n+'</span><span class="lgVals">Overlay</span></div>'; });
+    let foot='<div class="lgFoot"><button id="lgDrawings" title="All Drawings">Drawings (<span id="lgDrawCount">0</span>)</button><button id="lgAddInd" title="Add indicator">+ Indicator</button></div>';
+    el.innerHTML=volHtml+head+'<div class="lgBody">'+rows+'</div>'+foot;
+    try{ let _dc=$('lgDrawCount'); if(_dc) _dc.textContent=String((typeof drawings!=='undefined'?drawings.length:0)); }catch(e){}
+    bindLegendHead();
+    el.querySelectorAll('[data-lg]').forEach(b=>{ b.onclick=(e)=>{ e.stopPropagation(); let n=b.dataset.n; let act=b.dataset.lg; if(act==='toggle'){ try{ attachedScripts[n].enabled=!attachedScripts[n].enabled; }catch(e){} renderAttached(); draw(); } else if(act==='detach'){ try{ delete attachedScripts[n]; }catch(e){} renderAttached(); draw(); } else if(act==='settings'){ try{ if(typeof openIndicatorSettings==='function') openIndicatorSettings(n); }catch(e){} } }; });
+    let _ad=$('lgAddInd'); if(_ad) _ad.onclick=()=>{ try{ let _b=$('indDialogBtn'); if(_b) _b.click(); }catch(e){} };
+    let _dr=$('lgDrawings'); if(_dr) _dr.onclick=()=>{ try{ if(typeof openDrawingsManager==='function') openDrawingsManager(); }catch(e){} };
+  }catch(e){}
+  function bindLegendHead(){ try{ let h=$('lgHead'); if(h) h.onclick=(e)=>{ if(e.target.closest('button')){ if(e.target.id==='lgCollapse'){ _legendCollapsed=!_legendCollapsed; renderChartLegend(vis); } else if(e.target.id==='lgHideAll'){ try{ Object.keys(attachedScripts||{}).forEach(k=>{ attachedScripts[k].enabled=!(attachedScripts[k].enabled!==false); }); }catch(e){} renderAttached(); draw(); } return; } _legendCollapsed=!_legendCollapsed; renderChartLegend(vis); }; }catch(e){} }
+}
 function renderLeftIndicators(reg){
  if(reg) leftRegistry=reg;
  if(!leftRegistry.length) return; if(!$('indList')) return; $('indList').innerHTML=leftRegistry.map(n=>{
