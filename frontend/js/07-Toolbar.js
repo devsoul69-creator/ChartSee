@@ -154,20 +154,20 @@ $('undoBtn').onclick=doUndo; $('redoBtn').onclick=doRedo;
 document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey){ e.preventDefault(); doUndo(); } if(((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y')||((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='z')){ e.preventDefault(); doRedo(); } if((e.ctrlKey||e.metaKey)&&e.key==='/'){ e.preventDefault(); $('quickDialog').classList.add('open'); $('quickInput').focus(); } if(e.shiftKey&&e.key.toLowerCase()==='f'){ document.getElementById('chartWrap').requestFullscreen?.(); } if(e.key==='Escape'){ $('quickDialog').classList.remove('open'); } });
 
 // v19: Layout Save = Save current workspace into current layout. If no layout yet, name a new one.
-function updateLayoutNameLabel(){ try{ let tab=getActiveTabState(); let name=(tab && tab.layoutName) || 'No layout'; let el=$('layoutNameLabel'); if(el) el.textContent=name; }catch(e){} }
+function updateLayoutNameLabel(){ try{ let tab=getActiveTabState(); let name=(tab && tab.layoutName) || 'No layout'; if(tab && tab.layoutTime && tab.layoutSym && (tab.symbol||'').toUpperCase()!==String(tab.layoutSym).toUpperCase()) name=name+' • Symbol changed - will save as NEW'; let el=$('layoutNameLabel'); if(el) el.textContent=name; }catch(e){} }
 function markLayoutDirty(){ let el=$('layoutSaveState'); if(el){ el.textContent='● Save'; el.className='dirty'; } let _b=$('layoutSave'); if(_b) _b.classList.add('dirty'); }
 function markLayoutSaved(){ let el=$('layoutSaveState'); if(el){ el.textContent='✓ Saved'; el.className='saved'; } let _b=$('layoutSave'); if(_b) _b.classList.remove('dirty'); }
 
-$('layoutDoSave').onclick=()=>{ let name=$('layoutName').value.trim()||('Layout '+(new Date().toLocaleTimeString())); let lay={name, sym:sym(), tf:tf(), chartType:window.chartType, drawings, attached:Object.keys(attachedScripts), time:Date.now()}; let all=JSON.parse(localStorage.getItem('chartsee_layouts')||'[]'); all.push(lay); localStorage.setItem('chartsee_layouts', JSON.stringify(all)); localStorage.setItem('chartsee_layout_autosave', JSON.stringify(lay)); refreshLayoutList(); $('layoutDialog').classList.remove('open'); log('Layout saved: '+name); };
+$('layoutDoSave').onclick=()=>{ let name=$('layoutName').value.trim()||('Layout '+(new Date().toLocaleTimeString())); saveCurrentWorkspace(name, false); }; // P7: Was direct write to GLOBAL chartsee_layouts with partial snapshot (no indicators/drawings/style). Now uses saveCurrentWorkspace - per-broker, full snapshot, fork-aware.
 
 // V1 Workspaces: Save Workspace button - opens dialog, pre-fills name from current tab / workspace.
 try{
   if($('saveWorkspaceBtn')) $('saveWorkspaceBtn').onclick=()=>{
     let cur=getActiveTabState(); if(!cur || cur.kind==='newtab'){ log('Open a chart first, then Save Workspace.'); return; }
     let dlg=$('saveWorkspaceDialog'); if(!dlg) return;
-    let inp=$('saveWorkspaceName'); if(inp) inp.value=cur.layoutName||((cur.symbol||'XAUUSD')+' '+(cur.timeframe||'M15'));
+    let inp=$('saveWorkspaceName'); if(inp){ let _forked=!!(cur.layoutTime && cur.layoutSym && (cur.symbol||'').toUpperCase()!==String(cur.layoutSym).toUpperCase()); inp.value=_forked? ((cur.symbol||'XAUUSD')+' '+(cur.timeframe||'M15')+' (from '+(cur.layoutName||'')+')') : (cur.layoutName||((cur.symbol||'XAUUSD')+' '+(cur.timeframe||'M15'))); }
     let fav=$('saveWorkspaceFav'); if(fav) fav.checked=false;
-    let meta=$('saveWorkspaceMeta'); if(meta){ let _sc=Object.keys(cur.attachedScripts||{}).length; let _dr=(cur.drawings||[]).length; meta.textContent=(cur.symbol||'')+' '+(cur.timeframe||'')+' • '+_sc+' indicator'+(_sc===1?'':'s')+' • '+_dr+' drawing'+(_dr===1?'':'s')+' • '+(cur.account_id||''); }
+    let meta=$('saveWorkspaceMeta'); if(meta){ let _sc=Object.keys(cur.attachedScripts||{}).length; let _dr=(cur.drawings||[]).length; let _mode=''; if(cur.layoutTime){ let _same=((cur.symbol||'').toUpperCase()===String(cur.layoutSym||cur.symbol).toUpperCase() && (cur.timeframe||'')===String(cur.layoutTf||cur.timeframe)); _mode=_same?(' • Will UPDATE "'+(cur.layoutName||'')+'"') : (' • Symbol changed from '+(cur.layoutSym||'')+' - will save as NEW, "'+(cur.layoutName||'')+'" untouched'); } else { _mode=' • Will save as NEW Workspace'; } meta.textContent=(cur.symbol||'')+' '+(cur.timeframe||'')+' • '+_sc+' indicator'+(_sc===1?'':'s')+' • '+_dr+' drawing'+(_dr===1?'':'s')+' • '+(cur.account_id||'')+_mode; }
     dlg.classList.add('open'); if(inp) inp.focus();
   };
   if($('saveWorkspaceDo')) $('saveWorkspaceDo').onclick=()=>{

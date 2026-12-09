@@ -153,8 +153,13 @@ function symDialogRender(){
 function symDialogPick(name, shift){
   closeSymDialog();
   rememberSymbolForAccount(acc(),name);
+  // P6 Ctrl+K FIX: If active tab is a New Tab, convert THAT tab via openQuickChart. Old code set $('symbol') + loadAll() while tab.kind stayed 'newtab',
+  // so landing page stayed visible and chart never appeared - looked like "not loading on new tab".
+  // If Shift on a CHART tab, open in a NEW tab. If no Shift on a CHART tab, change symbol in THIS tab and KEEP indicators (old code wiped customPlots={}).
+  let _cur=null; try{ _cur=getActiveTabState(); }catch(e){}
+  if(_cur && _cur.kind==='newtab'){ openQuickChart(name); return; }
   if(shift){ openNewChartTab(name); return; }
-  $('symbol').value=name; candles=[]; customPlots={}; draw(); loadAll(); loadWatchlist(); updateActiveTabMeta();
+  $('symbol').value=name; candles=[]; draw(); loadAll(); loadWatchlist(); updateActiveTabMeta();
 }
 
 // Toggles - all hidden until click
@@ -166,7 +171,7 @@ bindProp('seescriptClose','onclick',()=>{let _s=$('seescriptPanel'); if(_s) _s.c
 bindProp('logToggle','onclick',()=>{let el=$('logPanel'); if(!el) return; el.classList.toggle('open'); let _b=$('logToggle'); if(_b) _b.classList.toggle('active',el.classList.contains('open'));});
 if($('logClear')) $('logClear').onclick=()=>{let b=$('logBody');if(b)b.textContent='';};
 if($('logClose')) $('logClose').onclick=()=>{let el=$('logPanel');el.classList.remove('open');$('logToggle').classList.remove('active');};
-$('account').onchange=()=>{ if($('account').value==='__manage__'){ let _pv=localStorage.getItem('chartsee_last_account')||''; if(_pv && $('account').querySelector('option[value="'+_pv+'"]')) $('account').value=_pv; else $('account').selectedIndex=0; openAccountsDialog(); return; } try{ let _s=getAppSettings(); if(_s.setAutoFill!==false) localStorage.setItem('chartsee_last_account', $('account').value); }catch(e){} restoreSymbolForAccount($('account').value); candles=[]; customPlots={}; draw(); loadAll(); };$('symbol').onchange=()=>{ rememberSymbolForAccount(acc(),$('symbol').value); candles=[]; customPlots={}; draw(); loadAll(); loadWatchlist(); updateActiveTabMeta(); };
+$('account').onchange=()=>{ if($('account').value==='__manage__'){ let _pv=localStorage.getItem('chartsee_last_account')||''; if(_pv && $('account').querySelector('option[value="'+_pv+'"]')) $('account').value=_pv; else $('account').selectedIndex=0; openAccountsDialog(); return; } let _want=$('account').value; try{ let _s=getAppSettings(); if(_s.setAutoFill!==false) localStorage.setItem('chartsee_last_account', _want); }catch(e){} /* P6 PER-BROKER: Dropdown already changed to _want, so acc()==_want. Restore dropdown to OLD broker first, then call switchBackendAccount(_want) which saves OLD tabs under OLD key, POST /connect, loads NEW broker tabs (XM 1,4,6,23,33 / HFM 12,34,6). Old code did restoreSymbol+loadAll with NO /connect and NO tab switch, so same tabs showed on both brokers. */ let _old=window._chartseePrevAccount||localStorage.getItem('chartsee_last_account')||_want; try{ if($('account')) $('account').value=_old; }catch(e){} try{ window._chartseePrevAccount=_want; }catch(e){} switchBackendAccount(_want); };$('symbol').onchange=()=>{ let _cur3=null; try{ _cur3=getActiveTabState(); }catch(e){} if(_cur3 && _cur3.kind==='newtab'){ openQuickChart($('symbol').value); return; } rememberSymbolForAccount(acc(),$('symbol').value); candles=[]; draw(); loadAll(); loadWatchlist(); updateActiveTabMeta(); };
 $('symbol').addEventListener('keydown',e=>{ if(e.key==='Enter'){ rememberSymbolForAccount(acc(),$('symbol').value); candles=[]; customPlots={}; draw(); loadAll(); loadWatchlist(); } });
 document.querySelectorAll('#tfbar button').forEach(b=>b.onclick=()=>{window.customTfValue=''; if($('customTF')) $('customTF').value=''; document.querySelectorAll('#tfbar button').forEach(x=>x.classList.remove('active'));b.classList.add('active');view={start:Math.max(0,candles.length-120),end:candles.length};window._tfLoading=true; loadAll(); updateActiveTabMeta();});
 $('magnetStrong').onchange=()=>{magnetMode=$('magnetStrong').checked?'strong':'off'; if(magnetMode==='strong') $('magnetWeak').checked=false; draw();};
@@ -268,7 +273,7 @@ async function loadWatchlist(){
     $('watchlist').innerHTML=html;
     $('watchlistCount').textContent=String(favs.length);
     document.querySelectorAll('#watchlist .wlGroup').forEach(g=>g.onclick=()=>{ wlToggleGroup(g.dataset.cat); loadWatchlist(); });
-    document.querySelectorAll('#watchlist .sym').forEach(el=>el.onclick=(e)=>{ let st=e.target.closest?e.target.closest('.symStar'):null; if(st){ e.stopPropagation(); wlRemoveFavorite(st.dataset.canon); log('Removed from watchlist: '+st.dataset.canon); loadWatchlist(); return; } if(el.classList.contains('symOff')) return; if(e.shiftKey){ openNewChartTab(el.dataset.n); return; } let nm=el.dataset.n; if(nm){ $('symbol').value=nm; candles=[]; draw(); loadAll(); } });
+    document.querySelectorAll('#watchlist .sym').forEach(el=>el.onclick=(e)=>{ let st=e.target.closest?e.target.closest('.symStar'):null; if(st){ e.stopPropagation(); wlRemoveFavorite(st.dataset.canon); log('Removed from watchlist: '+st.dataset.canon); loadWatchlist(); return; } if(el.classList.contains('symOff')) return; let _cur2=null; try{ _cur2=getActiveTabState(); }catch(e){} if(_cur2 && _cur2.kind==='newtab'){ openQuickChart(el.dataset.n); return; } if(e.shiftKey){ openNewChartTab(el.dataset.n); return; } let nm=el.dataset.n; if(nm){ $('symbol').value=nm; candles=[]; draw(); loadAll(); } });
     await wlRenderDetail(byCanon);
     liveResubscribe();
   }catch(e){ $('watchlist').innerHTML='Watchlist error: '+e.message+' <button id="wlRetry">Retry</button>'; let b=$('wlRetry'); if(b) b.onclick=loadWatchlist; let det=$('wlDetail'); if(det) det.innerHTML=''; log('Watchlist error: '+e.message); }
