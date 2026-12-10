@@ -1,7 +1,8 @@
 # ChartSee — README (source of truth)
 
 > Local MT5 charting app. Personal use first (self, family, friends). Open-source later only if it goes well, with voluntary donations only.
-> Last updated: 2026-12-10. Frontend version stamp: `FIX-2026-12-10-P1-NoImport-SymSearch-NoLeft-FastLoad`.
+> Last updated: 2026-12-10. Frontend version stamp: `P8.3-2026-12-10` (Ctrl+K / Watchlist / Workspaces search / Clear fix - PASS, local only, not yet pushed).
+> Focus now: **SeeLang + UI/UX** - see §2 P8.3 and §2 P2-Next. No new features until SeeLang + UI/UX are solid.
 > GitHub: https://github.com/devsoul69-creator/ChartSee.git — public, no license for now. No `.env`, no private data, no credentials in the repo.
 
 ---
@@ -25,7 +26,7 @@ ChartSee is a self-built, unlimited charting platform that connects to MetaTrade
 SeeLang rename + 4 bug fixes, verified:
 
 1. **Import converter deleted, not renamed.** The converter that converted paid-version code to SeeLang is deleted from `seelang.py`, its `/indicators/convert-legacy` endpoint is deleted from `main.py`, and the **Import** button is deleted from the SeeLang panel. Zero banned words in `server/` + `frontend/` (checked: paid-version language name = 0, paid platform name = 0, old SeeLang name = 0).
-2. **Symbol search fixed.** Root cause: `05-Data.js` did `$('symSearch').onclick` on null (the `symSearch` input was removed in the top-bar redesign — Symbol is now a BUTTON `symbolBtn`). The throw killed Ctrl+K + dialog wiring below it, and `symbolBtn` had no `onclick`. Fix: `bindProp('symbolBtn','onclick',()=>openSymDialog(''))`, guarded old `symSearch` block with `if($('symSearch'))`, Ctrl+K now calls `openSymDialog('')`.
+2. **Symbol search fixed (P0, superseded by P8.3).** Root cause: `05-Data.js` did `$('symSearch').onclick` on null (the `symSearch` input was removed in the top-bar redesign — Symbol is now a BUTTON `symbolBtn`). The throw killed Ctrl+K + dialog wiring below it, and `symbolBtn` had no `onclick`. P0 fix wired `symbolBtn` only. P8.3 (below) proved P0 was incomplete: `newTabSymSearch` + `symDialogClear` were still dead, and Ctrl+K still read `symSearch`. Use P8.3 as the current fix.
 3. **#left permanently hidden.** Root cause: P0 files were built from the original `Index.html` with `#left` visible; the earlier NoLeft fix was in a separate file, not in P0. Fix: `<aside id="left" style="display:none !important">` in `Index.html` + `#left{display:none !important; ...}` appended at the end of `Style.css`. No left panel, chart gets full width.
 4. **Charts load fast.** Root cause: `08-Init.js` did `await populateAccountsDropdown()` (waits for `/accounts` → MT5) before `loadAll()`. Chart waited for MT5. Fix: `draw(); loadAll(); loadWatchlist(); liveConnect();` immediately, accounts load in background.
 
@@ -46,9 +47,53 @@ SeeLang Engine V1 is now a bundle, not a loose function:
 - **Golden tests** — `server/seelang_golden_tests.py`. Run: `python seelang_golden_tests.py`. All must pass: EMA step (converges to 10, constant = constant), RSI monotonic up = 100 / down = 0 / flat = 50, SMA/BB/ATR O(N) vs naive `<1e-9`, `valuewhen` sparse 5000 bars `<20ms` (measured 0.59ms), validator (reject `__` / `import` / `exec` / `eval` / `open(` / `getattr`, allow `_temp` + `open[0]` + comment with `__`), `nz` / `var` / barstate / security v1+v2, line map (NameError → line 2).
 - **Backend guard fixed** — `main.py` `/indicators/seelang-run` no longer blocks the P1 engine with an `exec(`/`eval(` source check. It now calls `validate_seelang()` from `seelang.py`, returns `line` on error, passes `is_live` to `run_seelang()`, and returns `warnings` + `seelang_version`.
 
-### P2 — Next
+### P8.2 — Done (2026-12-10) — Tabs + Workspaces PER-BROKER, locked
 
-- `seelang_lib/SMC_FVG_OB_Mitigation.see` in 3 stages (see §10). Stage 1: FVG + OB only. Stage 2: + BOS/CHOCH + sweep. Stage 3: + mitigation + session.
+- Tabs + Workspaces are **PER-BROKER, never global**. XM keeps its own tab bar + Workspace list (`chartsee_tabs_xm` + `chartsee_layouts_xm`). HFM keeps its own (`chartsee_tabs_hfm` + `chartsee_layouts_hfm`).
+- Example: XM tabs XAUUSD M15 + EURUSD H1, HFM tabs GOLD# M15 + #BTCUSD H1. Switching broker via bottom bar swaps the whole tab bar + Workspace list. Opening a Workspace does NOT switch backend.
+- New tab starts 0-clean, no inherited indicators / drawings / SMC. Saved Workspace restores its indicators / drawings / symbol / timeframe. New unsaved tab clean is correct, saved Workspace returning clean is a bug.
+- Migration: old global keys `chartsee_tabs` / `chartsee_layouts` are copied to both brokers once, then deleted. No leak between brokers.
+- SeeLang Toggle / Close / Esc fix locked in `8d526c4`, Hide-to-rail FIX2 locked in `e1040b1`, Hide = rail FIX3 locked in `7830436`. SeeLang panel is right side, Hide to rail, Close fully closes, Esc hides to rail, top-bar SeeLang toggles.
+
+### P8.3 — Done (2026-12-10) — Ctrl+K / Watchlist / Workspaces search / Clear — USER REPORTED PASS
+
+**Live files checked (ground truth, not chat copies):** `frontend/Index.html`, `frontend/js/05-Data.js`, `frontend/js/03-Tabs.js` from `C:\ChartSee`.
+
+What live files proved:
+- `03-Tabs.js` was already correct PER-BROKER P8.2. The GLOBAL version seen earlier was a stale chat copy, not live. Do not trust chat copies.
+- `05-Data.js` has **NO `wDayRefs`**, only `wlDayRefs` (line 250). The `wDayRefs` error in the screenshot was **not** in this file. It was a cached old JS file, or another JS file not uploaded (`02` / `04` / `06` / `07` / `08`).
+- `Index.html` was mixed bundle: title `P8.2`, CSS `?v=P8.2`, but all 8 JS `?v=FIX-2026-12-10-BACKUP-FIX1`. HTML/CSS and JS were from different bundles.
+- `symbolBtn` had **no handler**, `newTabSymSearch` (Workspaces Quick chart `Search symbol (Ctrl+K)`) had **no handler**, `symDialogClear` button existed but had **no handler**. All three were dead buttons.
+- `05-Data.js:180` still did `$('symSearch').onclick` on null (no `symSearch` in `Index.html`, only `symbolBtn` + hidden `#symbol`). The throw aborted the file, so Ctrl+K + dialog wiring never registered.
+- `Import Old Script` button still in `Index.html:90`, even though its handler only showed a "removed" message.
+
+Fix P8.3 (minimal diff, no rewrite, per-broker logic untouched):
+- `05-Data.js`: guard `symSearch` with `if($('symSearch'))` so one missing element cannot kill the file. Wire `symbolBtn` -> `openSymDialog(current symbol)`. Wire `newTabSymSearch` -> same dialog, empty on New Tab. Wire `symDialogClear` -> clear text + reset category to `All` + re-render. Fix Ctrl+K to use current symbol from hidden `#symbol` / `sym()`, works on chart + on Workspaces. Guard `seescriptConvert`.
+- `Index.html`: delete `Import Old Script` button. Bump **all** `?v=` to `P8.3-2026-12-10` + title to `P8.3`, to force reload and drop the cached `wDayRefs` file.
+- `03-Tabs.js`: version bump only.
+
+Tested by user - PASS:
+1. Hard refresh `Ctrl+F5`, all 8 JS show `?v=P8.3-2026-12-10`.
+2. Watchlist loads, no `wDayRefs` error. If `wDayRefs` returns, it is in `02` / `04` / `06` / `07` / `08`, not in `05-Data.js`.
+3. Ctrl+K on chart opens dialog. Ctrl+K on Workspaces opens dialog. Top-bar symbol button opens dialog. Workspaces `Search symbol (Ctrl+K)` opens dialog. Dialog `Clear` clears + resets to All.
+4. XM <-> HFM still swaps tabs + Workspaces, no leak.
+
+**P8.3 is local only, not yet pushed.** Push to working branch only, never to `main`, after local PASS. GitHub: `main` baseline `fa33754`, working branch `working-2026-10-12` commit `65359bd` (Workspace fix, 64 files). Locked commits `8d526c4` / `e1040b1` / `7830436` stay locked.
+
+### P2 — Next — SeeLang + UI/UX focus (current priority)
+
+
+**SeeLang focus:**
+- `seelang_lib/SMC_FVG_OB_Mitigation.see` in 3 stages (see §10). Stage 1: FVG + OB only - done, verified on GBPUSD 15m, 0 BOS, max 20 zones. Stage 2: + BOS/CHOCH + sweep as separate `SMC_BOS_Sweep.see` with confirmation delay, no repaint - **only after BOS spam review** (BOS firing too often, overlapping labels, needs threshold / confirmation / HTF review).
+- Stage 3: + mitigation + session.
+- SeeLang panel: right side, Hide to rail, Close fully closes, Esc hides to rail, top-bar SeeLang toggles. No Import / converter, no banned words.
+- All indicators / overlays move to `.see` files eventually. No hardcoded indicators in `seelang.py`.
+
+**UI/UX focus:**
+- Symbol search / Watchlist / Workspaces / Clear must stay working after every change (P8.3 regression test: Ctrl+K on chart + on Workspaces, symbol button, Workspaces search, Clear, XM <-> HFM swap).
+- Per-broker tabs + Workspaces stay separate, never global. New tab 0-clean, saved Workspace restores state.
+- `#left` permanently hidden, no toggle. Floating Attached card + Indicators dialog cover attach / detach. Drawings Select + Delete later, not via `#left`.
+- Order panel hidden by default, shown only on click. Clean GUI, no scrollbar on replay, readable at human size, not covering half chart, not tiny.
 - Replay limit: raise beyond 2000 bars.
 - Later (explicitly deferred): Undo toast on Connect, per-row quick-connect in the account list, Settings auto-launch toggle.
 - Tauri installer: icon must be a 32038-byte BMP-format `.ico` generated locally (`generate-icons.py`), backend sidecar must auto-start without requiring `python -m server.main`.
@@ -229,7 +274,11 @@ Own scripting language for custom indicators/strategies in ChartSee. It replaced
 8. **Work only in this chat:** user uploads files, assistant returns fixed files, user replaces them in `C:\ChartSee`. No Kilo Code / Cline / Continue / Qwen.
 9. After a fix, explain what it can do now and how to verify it.
 10. For MT5 EA files (separate from ChartSee): provide **both** `.ini` (strategy tester) **and** `.set` (chart loading). The backtester only uses `.ini`.
-11. **SeeLang V1 only.** No backwards compat, no fallback, no hardcoded indicators in `seelang.py`. Indicators are `.see` files in `seelang_lib/`.
+11. **SeeLang V1 only.**
+12. **Per-broker tabs + Workspaces are separate, never global.** XM and HFM each keep their own tabs + Workspaces. New tab 0-clean, saved Workspace restores state.
+13. **One baseline, one live folder.** `C:\ChartSee` is live. GitHub `main` baseline `fa33754` is not overwritten. Fixes go to working branch only, after local PASS. No push until local passes smoke test.
+14. **One locked fix per chat, max 1 fix per chat.** When a fix passes, close the chat and start a new chat with README + live files + handoff prompt. Never trust chat copies - live files on disk are ground truth. Chat context is limited, memory saves a summary, not full code.
+15. **No Import / converter, no banned words.** No Import Old Script button, no converter, no paid-platform / paid-language names in any source file. No backwards compat, no fallback, no hardcoded indicators in `seelang.py`. Indicators are `.see` files in `seelang_lib/`.
 
 ---
 
@@ -244,11 +293,15 @@ Own scripting language for custom indicators/strategies in ChartSee. It replaced
 
 Before returning files, the assistant verifies: `node --check` for JS, Python syntax check for `.py`, `python server/seelang_golden_tests.py` for SeeLang P1.
 
+**New chat handoff (after every PASS):** user starts a new chat with: (1) this README, (2) the 3 live files `frontend/Index.html` + `frontend/js/05-Data.js` + `frontend/js/03-Tabs.js` (or whichever files the next fix touches), (3) the handoff prompt the assistant gave at the end of the previous chat. The assistant must read the live files, not chat copies, before coding.
+
 ---
 
 ## 13. Known issues & pending items
 
 - Replay capped at 2000 bars (P2: raise).
+- BOS spam / indicator logic: BOS firing too often, overlapping labels. Needs threshold / confirmation / HTF review before Stage 2. Do NOT build Stage 2 until this is reviewed.
+- Step 2 Workspace reload: verify after P8.3 - saved Workspace restores 1+5, new tab stays 0-clean.
 - P2: `seelang_lib/SMC_FVG_OB_Mitigation.see` in 3 stages (see §10).
 - Deferred (later): Undo toast on Connect, per-row quick-connect, Settings auto-launch toggle.
 - Tauri: icon must be a 32038-byte BMP-format `.ico` generated locally; backend sidecar must auto-start.
@@ -259,7 +312,7 @@ Before returning files, the assistant verifies: `node --check` for JS, Python sy
 
 ## 14. Versioning / cache-busting
 
-Frontend files carry `?v=FIX-2026-12-10-P1-NoImport-SymSearch-NoLeft-FastLoad` on script/link tags, plus the same stamp in `08-Init.js` (`window.CHARTSEE_FRONTEND_VERSION`). Bump the suffix on every frontend change set and keep the stamp in `08-Init.js` in sync. After replacing files, Ctrl+F5.
+Frontend files carry `?v=P8.3-2026-12-10` on script/link tags, plus the same stamp in `08-Init.js` (`window.CHARTSEE_FRONTEND_VERSION`) and in `03-Tabs.js` (`window.CHARTSEE_TABS_VERSION`). **All files in one change set must share the same `?v=`** - mixed `?v=` (e.g. HTML P8.2 + JS BACKUP-FIX1) caused P8.3: browser loaded wrong JS + cached `wDayRefs` error. Bump the suffix on every frontend change set and keep all stamps in sync. After replacing files, Ctrl+F5.
 
 ---
 

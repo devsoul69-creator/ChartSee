@@ -177,8 +177,15 @@ document.querySelectorAll('#tfbar button').forEach(b=>b.onclick=()=>{window.cust
 $('magnetStrong').onchange=()=>{magnetMode=$('magnetStrong').checked?'strong':'off'; if(magnetMode==='strong') $('magnetWeak').checked=false; draw();};
 $('magnetWeak').onchange=()=>{magnetMode=$('magnetWeak').checked?'weak':'off'; if(magnetMode==='weak') $('magnetStrong').checked=false; draw();};
 // Symbol search: the toolbar input opens the full dialog (typing happens there).
-$('symSearch').onclick=()=>{ openSymDialog($('symSearch').value); };
-$('symSearch').addEventListener('keydown',e=>{ if(e.key==='Enter'){ openSymDialog($('symSearch').value); } });
+// P8.3 FIX 2026-12-10: symSearch was removed in top-bar redesign (now symbolBtn).
+// Old code did $('symSearch').onclick on null -> TypeError -> aborted this file,
+// so Ctrl+K at line 192, symDialog wiring, Clear, symbolBtn never registered.
+// Guard it. One missing element must never kill the file.
+if($('symSearch')){ $('symSearch').onclick=()=>{ openSymDialog($('symSearch').value); }; $('symSearch').addEventListener('keydown',e=>{ if(e.key==='Enter'){ openSymDialog($('symSearch').value); } }); }
+// P8.3: symbolBtn (top bar) + newTabSymSearch (Workspaces Quick chart) -> same dialog, same handler.
+// Prefill with current symbol from hidden #symbol / sym(). On New Tab page, prefill empty + All.
+bindProp('symbolBtn','onclick',()=>{ let _cur=''; try{ _cur=($('symbol')&&$('symbol').value)?$('symbol').value:(typeof sym==='function'?sym():''); }catch(e){} openSymDialog(_cur||''); });
+bindProp('newTabSymSearch','onclick',()=>{ let _cur=''; try{ let _tab=null; try{ _tab=getActiveTabState(); }catch(e){} if(_tab && _tab.kind==='newtab') _cur=''; else _cur=($('symbol')&&$('symbol').value)?$('symbol').value:(typeof sym==='function'?sym():''); }catch(e){} openSymDialog(_cur||''); });
 // Dialog wiring + Ctrl+K
 $('symDialogSearch').oninput=()=>{ _symSel=0; symDialogRender(); };
 $('symDialogSearch').addEventListener('keydown',e=>{
@@ -188,8 +195,11 @@ $('symDialogSearch').addEventListener('keydown',e=>{
   else if(e.key==='Enter'){ let _el=document.querySelector('#symDialogList .symRow.sel'); if(_el) symDialogPick(_el.dataset.n,e.shiftKey); }
 });
 $('symDialogClose').onclick=closeSymDialog;
+// P8.3: Clear button was in Index.html but had NO handler - dead button.
+// Clear = clear text + reset category to All + reset selection + re-render.
+bindProp('symDialogClear','onclick',()=>{ try{ if($('symDialogSearch')) $('symDialogSearch').value=''; }catch(e){} try{ _symCat='All'; }catch(e){} try{ _symSel=0; }catch(e){} try{ document.querySelectorAll('#symDialogCats .symCat').forEach(x=>x.classList.toggle('active',x.dataset.c==='All')); }catch(e){} try{ symDialogRender(); }catch(e){} try{ if($('symDialogSearch')) $('symDialogSearch').focus(); }catch(e){} });
 $('symDialog').addEventListener('click',e=>{ if(e.target===$('symDialog')) closeSymDialog(); });
-document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); if($('symDialog') && $('symDialog').classList.contains('open')) closeSymDialog(); else openSymDialog($('symSearch')? $('symSearch').value : ''); } });
+document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); if($('symDialog') && $('symDialog').classList.contains('open')) closeSymDialog(); else { let _cur=''; try{ let _tab=null; try{ _tab=getActiveTabState(); }catch(err){} if(_tab && _tab.kind==='newtab') _cur=''; else _cur=($('symbol')&&$('symbol').value)?$('symbol').value:(typeof sym==='function'?sym():''); }catch(err){} openSymDialog(_cur||''); } } });
 let side='BUY'; // v34: default side - was never declared, Place Order threw ReferenceError before BUY/SELL was clicked
 $('sideBuy').onclick=()=>{side='BUY';log('Side BUY')};$('sideSell').onclick=()=>{side='SELL';log('Side SELL')};
 $('connect').onclick=async()=>{const r=await (await fetch(API+'/connect?account_id='+acc(),{method:'POST'})).json();log('Connect: '+JSON.stringify(r));loadAll();};
@@ -198,7 +208,8 @@ $('place').onclick=async()=>{const body={symbol:sym(),side,risk_pct:parseFloat($
 ['showFVG','showOB','showBOS','showPD','showEMA'].forEach(id=>$(id).onchange=()=>{ draw(); updateActiveTabMeta(); });
 $('seescriptExample').onclick=async()=>{let r=await (await fetch(API+'/indicators/seescript-example')).json();$('seescriptCode').value=r.example;$('seescriptStatus').textContent='Example loaded';};
 $('seescriptDocs').onclick=async()=>{let r=await (await fetch(API+'/indicators/seescript-example')).json();$('seescriptOut').textContent=JSON.stringify(r.docs,null,2);};
-    $('seescriptConvert').onclick=()=>{ $('seescriptStatus').textContent='Import Old Script removed - SeeLang only. Paste SeeLang code.'; };
+    // P8.3: Import Old Script button removed from Index.html. Guard kept so old cached HTML cannot crash.
+if($('seescriptConvert')) $('seescriptConvert').onclick=()=>{ if($('seescriptStatus')) $('seescriptStatus').textContent='Import Old Script removed - SeeLang only. Paste SeeLang code.'; };
 $('seescriptRun').onclick=async()=>{try{let r=await (await fetch(API+'/indicators/seescript-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('seescriptName').value,code:$('seescriptCode').value,symbol:sym(),timeframe:tf(),account_id:acc()})})).json();if(!r.ok){$('seescriptOut').textContent='Error: '+r.error;return;}attachScript($('seescriptName').value||'Untitled', r);$('seescriptOut').textContent='OK Attached: '+Object.keys(r.plots||{}).join(', ')+' | zones '+(r.zones||[]).length+' | marks '+(r.shapes||[]).length+' | labels '+((r.labels||[]).length+(r.label_objs||[]).length)+' | tables '+((r.tables||[]).length+(r.table_objs||[]).length)+' | strategy '+(r.strategy?JSON.stringify(r.strategy):'—');}catch(e){$('seescriptOut').textContent='Fetch error: '+e.message}};
 $('seescriptSave').onclick=async()=>{let r=await (await fetch(API+'/indicators/seescript-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('seescriptName').value,code:$('seescriptCode').value,category:$('seescriptCatSave')?.value||'My Scripts'})})).json();$('seescriptOut').textContent='Saved: '+r.name+' → %APPDATA%/ChartSee/scripts/'+r.name+'.see';$('seescriptStatus').textContent='Saved ✓ — see Library below';loadSeescriptList();};
 

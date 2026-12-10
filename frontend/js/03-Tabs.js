@@ -1,6 +1,6 @@
-// ChartSee 03-Tabs.js - P8.2-WORKING-BACKUP-2026-12-10 - Tabs + Workspaces PER-BROKER, locked. XM and HFM each keep their own tab bar + Workspace list.
+// ChartSee 03-Tabs.js - P8.3-2026-12-10 - Tabs + Workspaces PER-BROKER, locked. XM and HFM each keep their own tab bar + Workspace list.
 // If this line is MISSING when you open the file in the browser, you are loading the OLD broken file.
-window.CHARTSEE_TABS_VERSION = "P8.2-WORKING-BACKUP-2026-12-10";
+window.CHARTSEE_TABS_VERSION = "P8.3-2026-12-10";
 // ChartSee v42 - 03-tabs.js (file 3 of 8). Chart tabs + per-tab state save/restore. Tabs + Workspaces are PER-BROKER.
 // ===== Tab State Management (P0-12) =====
 // Each tab has its own isolated state
