@@ -110,11 +110,16 @@ function symWatchlistBrokerNames(){
 }
 function openSymDialog(q){
   let _d=$('symDialog'); if(!_d) return;
-  _d.classList.add('open'); _d.style.display='flex';
-  if(!$('symDialogCats').children.length){
-    $('symDialogCats').innerHTML=SYM_CATS.map(c=>'<button class="symCat'+(c===_symCat?' active':'')+'" data-c="'+c+'">'+c+'</button>').join('');
-    document.querySelectorAll('#symDialogCats .symCat').forEach(b=>b.onclick=()=>{ _symCat=b.dataset.c; document.querySelectorAll('#symDialogCats .symCat').forEach(x=>x.classList.toggle('active',x===b)); _symSel=0; symDialogRender(); });
+  /* STEP2-CORRECTED: Dialog opens with EXISTING symbol prefilled (e.g. Sugar), not typed. Set category from that symbol, not stale last category. Empty = New Tab = All. */
+  if(q!=null && String(q).trim()!==''){
+    try{ let _cat=symCategory(String(q).trim(),''); if(_cat && _cat!=='Other') _symCat=_cat; }catch(e){}
+  } else {
+    _symCat='All';
   }
+  _d.classList.add('open'); _d.style.display='flex';
+  /* Rebuild cats every open so active pill matches _symCat above (was only built once, so stale pill stayed). */
+  $('symDialogCats').innerHTML=SYM_CATS.map(c=>'<button class="symCat'+(c===_symCat?' active':'')+'" data-c="'+c+'">'+c+'</button>').join('');
+  document.querySelectorAll('#symDialogCats .symCat').forEach(b=>b.onclick=()=>{ _symCat=b.dataset.c; document.querySelectorAll('#symDialogCats .symCat').forEach(x=>x.classList.toggle('active',x===b)); _symSel=0; symDialogRender(); });
   if(q!=null) $('symDialogSearch').value=q;
   setTimeout(()=>{ try{ $('symDialogSearch').focus(); $('symDialogSearch').select(); }catch(e){} },30);
   if(_symAllAcct!==acc() || !_symAll.length) symDialogFetch(); else symDialogRender();
@@ -131,6 +136,8 @@ async function symDialogFetch(){
 }
 function symDialogRender(){
   let _q=($('symDialogSearch').value||'').trim().toUpperCase();
+  /* STEP2-Clear: Show red Clear when typing or category != All */
+  try{ var _cl=$('symDialogClear'); if(_cl){ var _show=!!_q || (typeof _symCat!=='undefined' && _symCat!=='All'); _cl.style.display=_show?'':'none'; } }catch(e){}
   let _list=_symAll.slice();
   if(_symCat==='Watchlist'){ let _w=new Set(symWatchlistBrokerNames()); _list=_list.filter(s=>_w.has(s.name)); }
   else if(_symCat!=='All'){ _list=_list.filter(s=>symCategory(s.name,s.description)===_symCat); }
@@ -177,30 +184,35 @@ document.querySelectorAll('#tfbar button').forEach(b=>b.onclick=()=>{window.cust
 $('magnetStrong').onchange=()=>{magnetMode=$('magnetStrong').checked?'strong':'off'; if(magnetMode==='strong') $('magnetWeak').checked=false; draw();};
 $('magnetWeak').onchange=()=>{magnetMode=$('magnetWeak').checked?'weak':'off'; if(magnetMode==='weak') $('magnetStrong').checked=false; draw();};
 // Symbol search: the toolbar input opens the full dialog (typing happens there).
-$('symSearch').onclick=()=>{ openSymDialog($('symSearch').value); };
-$('symSearch').addEventListener('keydown',e=>{ if(e.key==='Enter'){ openSymDialog($('symSearch').value); } });
+/* HOTFIX 2026-12-10: symSearch was removed in top-bar redesign (now symbolBtn). Old code did $('symSearch').onclick on null -> threw, killed Close/Clear wiring below. Guard it. */
+  if($('symSearch')){ $('symSearch').onclick=()=>{ openSymDialog($('symSearch').value); }; $('symSearch').addEventListener('keydown',e=>{ if(e.key==='Enter'){ openSymDialog($('symSearch').value); } }); }
+  if($('symbolBtn')){ $('symbolBtn').onclick=()=>{ try{ let _cur=($('symbol')&&$('symbol').value)?$('symbol').value:(typeof sym==='function'?sym():''); openSymDialog(_cur||''); }catch(e){ openSymDialog(''); } }; }
 // Dialog wiring + Ctrl+K
 $('symDialogSearch').oninput=()=>{ _symSel=0; symDialogRender(); };
+  /* STEP2-Clear: Clear text + reset category to All, so NZDUSD (Forex) is not stuck on Commodities filter */
+  if($('symDialogClear')) $('symDialogClear').onclick=()=>{ try{ $('symDialogSearch').value=''; }catch(e){} _symCat='All'; try{ document.querySelectorAll('#symDialogCats .symCat').forEach(x=>x.classList.toggle('active',x.dataset.c==='All')); }catch(e){} _symSel=0; symDialogRender(); try{ $('symDialogSearch').focus(); }catch(e){} };
 $('symDialogSearch').addEventListener('keydown',e=>{
   if(e.key==='Escape'){ closeSymDialog(); }
   else if(e.key==='ArrowDown'){ e.preventDefault(); _symSel++; symDialogRender(); }
   else if(e.key==='ArrowUp'){ e.preventDefault(); _symSel=Math.max(0,_symSel-1); symDialogRender(); }
   else if(e.key==='Enter'){ let _el=document.querySelector('#symDialogList .symRow.sel'); if(_el) symDialogPick(_el.dataset.n,e.shiftKey); }
 });
-$('symDialogClose').onclick=closeSymDialog;
+if($('symDialogClose')) $('symDialogClose').onclick=closeSymDialog;
+  /* STEP2: New Tab / Workspaces page - Search symbol button opens dialog empty + All */
+  if($('newTabSymSearch')) $('newTabSymSearch').onclick=()=>{ try{ openSymDialog(''); }catch(e){} };
 $('symDialog').addEventListener('click',e=>{ if(e.target===$('symDialog')) closeSymDialog(); });
-document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); if($('symDialog') && $('symDialog').classList.contains('open')) closeSymDialog(); else openSymDialog($('symSearch')? $('symSearch').value : ''); } });
+document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); if($('symDialog') && $('symDialog').classList.contains('open')) closeSymDialog(); else { /* STEP2-CORRECTED: symSearch was removed in top-bar redesign - use current symbol from hidden #symbol / sym(). New Tab = empty + All. Ctrl+K must always work, even on Workspaces page. */ let _cur=''; try{ _cur=($('symbol')&&$('symbol').value)?$('symbol').value:(typeof sym==='function'?sym():''); }catch(err){} openSymDialog(_cur||''); } } });
 let side='BUY'; // v34: default side - was never declared, Place Order threw ReferenceError before BUY/SELL was clicked
 $('sideBuy').onclick=()=>{side='BUY';log('Side BUY')};$('sideSell').onclick=()=>{side='SELL';log('Side SELL')};
 $('connect').onclick=async()=>{const r=await (await fetch(API+'/connect?account_id='+acc(),{method:'POST'})).json();log('Connect: '+JSON.stringify(r));loadAll();};
 $('kill').onclick=async()=>{const r=await (await fetch(API+'/safety/kill-switch?account_id='+acc(),{method:'POST'})).json();log('Kill: '+JSON.stringify(r));};
 $('place').onclick=async()=>{const body={symbol:sym(),side,risk_pct:parseFloat($('riskPct').value),sl_pips:parseFloat($('slPips').value),tp1_pips:parseFloat($('tp1').value)||60,tp2_pips:parseFloat($('tp2').value)||80,pin:$('pin').value||null,account_id:acc()};const v=parseFloat($('vol').value);if(v)body.volume=v;const r=await (await fetch(API+'/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();$('orderOut').textContent=JSON.stringify(r,null,2);log('Order: '+JSON.stringify(r).slice(0,300));loadAll();};
 ['showFVG','showOB','showBOS','showPD','showEMA'].forEach(id=>$(id).onchange=()=>{ draw(); updateActiveTabMeta(); });
-$('seescriptExample').onclick=async()=>{let r=await (await fetch(API+'/indicators/seescript-example')).json();$('seescriptCode').value=r.example;$('seescriptStatus').textContent='Example loaded';};
-$('seescriptDocs').onclick=async()=>{let r=await (await fetch(API+'/indicators/seescript-example')).json();$('seescriptOut').textContent=JSON.stringify(r.docs,null,2);};
-$('seescriptConvert').onclick=async()=>{let _code=$('seescriptCode').value; if((_code.includes('script "')||_code.includes("script '")) && !_code.includes('ta.') && !_code.includes('indicator(') && !_code.includes('//@version')){ $('seescriptStatus').textContent='Already SeeLang — no conversion needed'; return; } let r=await (await fetch(API+'/indicators/convert-legacy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:$('seescriptCode').value})})).json();if(r.ok){$('seescriptCode').value=r.seescript;$('seescriptStatus').textContent='Converted — please review';}};
-$('seescriptRun').onclick=async()=>{try{let r=await (await fetch(API+'/indicators/seescript-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('seescriptName').value,code:$('seescriptCode').value,symbol:sym(),timeframe:tf(),account_id:acc()})})).json();if(!r.ok){$('seescriptOut').textContent='Error: '+r.error;return;}attachScript($('seescriptName').value||'Untitled', r);$('seescriptOut').textContent='OK Attached: '+Object.keys(r.plots||{}).join(', ')+' | zones '+(r.zones||[]).length+' | marks '+(r.shapes||[]).length+' | labels '+((r.labels||[]).length+(r.label_objs||[]).length)+' | tables '+((r.tables||[]).length+(r.table_objs||[]).length)+' | strategy '+(r.strategy?JSON.stringify(r.strategy):'—');}catch(e){$('seescriptOut').textContent='Fetch error: '+e.message}};
-$('seescriptSave').onclick=async()=>{let r=await (await fetch(API+'/indicators/seescript-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('seescriptName').value,code:$('seescriptCode').value,category:$('seescriptCatSave')?.value||'My Scripts'})})).json();$('seescriptOut').textContent='Saved: '+r.name+' → %APPDATA%/ChartSee/scripts/'+r.name+'.see';$('seescriptStatus').textContent='Saved ✓ — see Library below';loadSeescriptList();};
+$('seescriptExample').onclick=async()=>{let r=await (await fetch(API+'/indicators/seelang-example')).json();$('seescriptCode').value=r.example;$('seescriptStatus').textContent='Example loaded';};
+$('seescriptDocs').onclick=async()=>{let r=await (await fetch(API+'/indicators/seelang-example')).json();$('seescriptOut').textContent=JSON.stringify(r.docs,null,2);};
+$('seescriptConvert').onclick=async()=>{let _code=$('seescriptCode').value; if((_code.includes('script "')||_code.includes("script '")) && !_code.includes('ta.') && !_code.includes('indicator(') && !_code.includes('//@version')){ $('seescriptStatus').textContent='Already SeeScript — no conversion needed'; return; } let r=await (await fetch(API+'/indicators/convert-legacy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:$('seescriptCode').value})})).json();if(r.ok){$('seescriptCode').value=r.seescript;$('seescriptStatus').textContent='Converted — please review';}};
+$('seescriptRun').onclick=async()=>{try{let r=await (await fetch(API+'/indicators/seelang-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('seescriptName').value,code:$('seescriptCode').value,symbol:sym(),timeframe:tf(),account_id:acc()})})).json();if(!r.ok){$('seescriptOut').textContent='Error: '+r.error;return;}attachScript($('seescriptName').value||'Untitled', r);$('seescriptOut').textContent='OK Attached: '+Object.keys(r.plots||{}).join(', ')+' | zones '+(r.zones||[]).length+' | marks '+(r.shapes||[]).length+' | labels '+((r.labels||[]).length+(r.label_objs||[]).length)+' | tables '+((r.tables||[]).length+(r.table_objs||[]).length)+' | strategy '+(r.strategy?JSON.stringify(r.strategy):'—');}catch(e){$('seescriptOut').textContent='Fetch error: '+e.message}};
+$('seescriptSave').onclick=async()=>{let r=await (await fetch(API+'/indicators/seelang-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('seescriptName').value,code:$('seescriptCode').value,category:$('seescriptCatSave')?.value||'My Scripts'})})).json();$('seescriptOut').textContent='Saved: '+r.name+' → %APPDATA%/ChartSee/scripts/'+r.name+'.see';$('seescriptStatus').textContent='Saved ✓ — see Library below';loadSeescriptList();};
 
 // Watchlist - fixes crypto sidebar price not changing
 // ---- Watchlist favorites: per-broker, canonical symbols ----
@@ -601,7 +613,7 @@ $('indSettingsApply').onclick=async()=>{
   // Re-run the indicator with new inputs
   let item=BUILTIN.find(b=>b.n===currentIndSettingsName);
   if(item && item.code){
-    let r=await (await fetch(API+'/indicators/seescript-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:item.n,code:item.code,symbol:sym(),timeframe:tf(),account_id:acc(),inputs_override:overrides})})).json();
+    let r=await (await fetch(API+'/indicators/seelang-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:item.n,code:item.code,symbol:sym(),timeframe:tf(),account_id:acc(),inputs_override:overrides})})).json();
     if(r.ok){
       attachScript(currentIndSettingsName, r);
       log('Indicator '+currentIndSettingsName+' updated with new settings');
@@ -610,7 +622,7 @@ $('indSettingsApply').onclick=async()=>{
     }
   } else {
     // For custom scripts, we need to get the code from the attached script or re-run
-    log('Settings saved for '+currentIndSettingsName+' (re-run manually from SeeLang panel)');
+    log('Settings saved for '+currentIndSettingsName+' (re-run manually from SeeScript panel)');
   }
   $('indSettingsDialog').classList.remove('open');
   draw();
@@ -620,7 +632,7 @@ $('indSettingsDialog').onclick=e=>{ if(e.target.id==='indSettingsDialog') $('ind
 function _bindSeescriptSearch(){ let el=$('seescriptSearch'); if(el && !el.dataset.bound){ el.dataset.bound='1'; el.oninput=()=>loadSeescriptList(); let c=$('seescriptCat'); if(c) c.onchange=()=>loadSeescriptList(); } }
 async function loadSeescriptList(){ _bindSeescriptSearch();
  try{
-  let _raw=await (await fetch(API+'/indicators/seescript-list')).json(); let list=Array.isArray(_raw)?_raw:[]; if(!Array.isArray(_raw)){ $('seescriptList').innerHTML='<div style="color:#f23645">List error: '+JSON.stringify(_raw).slice(0,200)+'</div>'; return; } if($('seescriptCount')) $('seescriptCount').textContent='('+list.length+' saved)';
+  let _resp=await fetch(API+'/indicators/seelang-list'); let _raw=await _resp.json(); /* SEELANG-FIX 2026-12-10: backend may return array OR {list:[...]}; 404 now shows clear text, not raw {detail:Not Found} */ let list=Array.isArray(_raw)?_raw:(_raw.list||_raw.scripts||_raw.items||_raw.data||[]); if(!_resp.ok){ $('seescriptList').innerHTML='<div style="color:#f23645">List error: '+(_raw.detail||_raw.error||('HTTP '+_resp.status))+'</div>'; return; } if(_raw && _raw.ok===false){ $('seescriptList').innerHTML='<div style="color:#f23645">List error: '+(_raw.error||'Unknown')+'</div>'; return; } if($('seescriptCount')) $('seescriptCount').textContent='('+list.length+' saved)';
   let q=($('seescriptSearch')?.value||'').toLowerCase(); let cat=$('seescriptCat')?.value||'All';
   let filtered=list.filter(x=> (!q||x.name.toLowerCase().includes(q)||(x.code||'').toLowerCase().includes(q)) && (cat==='All'||(x.category||'My Scripts')===cat) );
   $('seescriptList').innerHTML=filtered.map(x=>`<div style="padding:6px;border-bottom:1px solid #2a2e39"><div style="display:flex;justify-content:space-between"><b>${x.name}</b><span style="font-size:11px;color:#787b86">${x.category||'My Scripts'} • ${x.source||''}</span></div><div style="display:flex;gap:4px;margin-top:4px"><button data-act="load" data-n="${x.name}" style="padding:3px 8px">Load</button><button data-act="attach" data-n="${x.name}" style="padding:3px 8px" class="primary">Attach ▶</button><button data-act="del" data-n="${x.name}" style="padding:3px 8px">🗑️</button></div></div>`).join('')||'<div style="color:#787b86">No scripts match. Save one to create it.</div>';
@@ -630,10 +642,10 @@ async function loadSeescriptList(){ _bindSeescriptSearch();
     if(b.dataset.act==='load'){ $('seescriptName').value=item.name; $('seescriptCode').value=item.code; if($('seescriptCatSave')) $('seescriptCatSave').value=item.category||'My Scripts'; }
     if(b.dataset.act==='attach'){
       // attach by running it on current chart
-      let r=await (await fetch(API+'/indicators/seescript-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:item.name,code:item.code,symbol:sym(),timeframe:tf(),account_id:acc()})})).json();
+      let r=await (await fetch(API+'/indicators/seelang-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:item.name,code:item.code,symbol:sym(),timeframe:tf(),account_id:acc()})})).json();
       if(r.ok) attachScript(item.name, r); else $('seescriptOut').textContent='Attach error: '+r.error;
     }
-    if(b.dataset.act==='del'){ if(confirm('Delete '+item.name+'?')){ await fetch(API+'/indicators/seescript-delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:item.name,code:item.code})}); loadSeescriptList(); } }
+    if(b.dataset.act==='del'){ if(confirm('Delete '+item.name+'?')){ await fetch(API+'/indicators/seelang-delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:item.name,code:item.code})}); loadSeescriptList(); } }
   });
  }catch(e){ $('seescriptList').textContent='List error: '+e.message; }
 }
