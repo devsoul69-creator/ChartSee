@@ -21,7 +21,6 @@ try:
     from server.core.indicators import REGISTRY
     from server.core.backtest import backtest_simple
     from server.db.store import init_db, save_script, list_scripts, delete_script
-    from server.core.seelang import run_seelang, SEELANG_EXAMPLE, SEELANG_DOCS
 except ImportError:
     try:
         from .config import MODE, LIVE_PIN
@@ -30,7 +29,6 @@ except ImportError:
         from .core.indicators import REGISTRY
         from .core.backtest import backtest_simple
         from .db.store import init_db, save_script, list_scripts, delete_script
-        from .core.seelang import run_seelang, SEELANG_EXAMPLE, SEELANG_DOCS
     except ImportError:
         import sys, pathlib as _pl
         sys.path.insert(0, str(_pl.Path(__file__).parent))
@@ -40,7 +38,47 @@ except ImportError:
         from core.indicators import REGISTRY
         from core.backtest import backtest_simple
         from db.store import init_db, save_script, list_scripts, delete_script
-        from core.seelang import run_seelang, SEELANG_EXAMPLE, SEELANG_DOCS
+
+# ===== SeeLang import - P0 fix: try EVERY real location =====
+# Root cause of ModuleNotFoundError: main.py assumed seelang.py is at server/seelang.py,
+# but on this machine it may be at server/core/seelang.py, or not copied to server/ at all.
+# This loader tries all locations in order, so the backend starts no matter where the file is.
+# It does NOT depend on the config import chain above - if config loads, seelang still tries all paths.
+def _load_seelang():
+    import importlib
+    import sys as _sys
+    import pathlib as _pl
+    # Make sure both C:\ChartSee and C:\ChartSee\server are on sys.path
+    _here = _pl.Path(__file__).parent
+    for _cand in [str(_here), str(_here.parent), str(_here / "core")]:
+        if _cand not in _sys.path:
+            _sys.path.insert(0, _cand)
+    # Candidates: (module_name, attr_map) - try new name first, then legacy file name
+    _tries = [
+        ("server.seelang", "new"),
+        ("server.core.seelang", "new"),
+        ("seelang", "new"),
+        ("core.seelang", "new"),
+    ]
+    _last_err = None
+    for _mod, _kind in _tries:
+        try:
+            _m = importlib.import_module(_mod)
+            _run = getattr(_m, "run_seelang")
+            _ex = getattr(_m, "SEELANG_EXAMPLE")
+            _docs = getattr(_m, "SEELANG_DOCS")
+            _conv = None
+            return _run, _ex, _docs, _conv, _mod
+        except Exception as _e:
+            _last_err = _e
+            continue
+    # Nothing found - give a clear error with the exact copy to do, instead of a bare ModuleNotFoundError
+    raise ImportError(
+        "SeeLang engine not found. Copy seelang.py to C:\\ChartSee\\server\\seelang.py "
+        "OR to C:\\ChartSee\\server\\core\\seelang.py, then restart. Last error: " + str(_last_err)
+    )
+
+run_seelang, SEELANG_EXAMPLE, SEELANG_DOCS, _SEELANG_UNUSED, _SEELANG_MODULE = _load_seelang()
 
 # ===== Accounts store (DPAPI-encrypted, server/accounts.py) =====
 # ACCOUNTS now lives in the encrypted store, not in config.py. Falls back to the
@@ -126,9 +164,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 adapter = LocalMT5Adapter()
-# NOTE: mt5_worker.py + worker_adapter.py exist but are NOT wired (future work for simultaneous brokers).
-# Current design is single-adapter, one active account at a time, with allow_switch=False for watchers.
-# Do NOT import WorkerPool here without a full migration of get_adapter(), /health and /diag.
 
 # ===== v4: API TOKEN =====
 API_TOKEN = os.environ.get("CHARTSEE_API_TOKEN", "").strip() or None
@@ -588,7 +623,7 @@ class AccountIn(BaseModel):
 def add_account(acct: AccountIn):
     # Add/update a broker login. Validates, saves encrypted (DPAPI). No live
     # connection test here (it would disturb the current MT5 connection) -
-    # verify with Verify, then Connect in the UI after adding.
+    # verify with Test login, then Connect in the UI after adding.
     _id = (acct.id or "").strip().lower()
     if not _id:
         return {"ok": False, "error": "id required (e.g. xm, hfm, exness)"}
@@ -648,44 +683,6 @@ def detect_terminals():
         if pp and pp not in seen:
             seen.add(pp); found.append({"path": pp, "name": pathlib.Path(pp).parent.name + " (saved)"})
     return {"ok": True, "terminals": found}
-
-class LaunchIn(BaseModel):
-    account_id: str = ""
-    # Any 'path' sent by the client is IGNORED on purpose - saved path only (README 9).
-
-@app.post("/accounts/launch-terminal")
-def launch_terminal(req: LaunchIn):
-    # Saved-path-only launch. Never launch a client-supplied path.
-    # Returns {ok, launched, path} so the frontend can decide whether to wait before Connect.
-    # No saved path -> launched False, ok True: Connect should attach to the already-running terminal.
-    _aid = (req.account_id or "").strip().lower()
-    if not _aid:
-        return {"ok": False, "error": "account_id required"}
-    _acct = ACCOUNTS.get(_aid)
-    if _acct is None:
-        return {"ok": False, "error": f"account {_aid} not found"}
-    _path = (_acct.get("path") or "").strip()
-    if not _path:
-        return {"ok": True, "launched": False, "path": "", "reason": "no saved MT5 path - using running terminal"}
-    import pathlib as _pl
-    _p = _pl.Path(_path)
-    if _p.suffix.lower() != ".exe":
-        return {"ok": False, "error": "saved MT5 path must end in .exe - run Detect terminals to pick a real terminal"}
-    if not _p.exists():
-        return {"ok": False, "error": f"saved MT5 path not found: {_path} - run Detect terminals"}
-    try:
-        import subprocess as _sp
-        _kwargs = {}
-        try:
-            import sys as _sys
-            if _sys.platform == "win32":
-                _kwargs["creationflags"] = 0x00000008  # DETACHED_PROCESS
-        except Exception:
-            pass
-        _sp.Popen([str(_p)], **_kwargs)
-        return {"ok": True, "launched": True, "path": str(_p)}
-    except Exception as e:
-        return {"ok": False, "error": f"launch failed: {e}"}
 
 class AccountTestIn(BaseModel):
     login: int = 0
@@ -1204,19 +1201,27 @@ class SeeReq(BaseModel):
     timeframe: str = "M15"
     account_id: str = "xm"
     inputs_override: Optional[dict] = None
-    is_live: bool = False  # V1: True = live forming bar (barstate_isconfirmed last = False), False = backtest (all True)
+    is_live: bool = False
 
 @app.get("/indicators/seelang-example")
 def seelang_example():
-    return {"example": SEELANG_EXAMPLE, "docs": SEELANG_DOCS, "language": "SeeLang", "extension": ".see", "seelang_version": 1}
+    return {"example": SEELANG_EXAMPLE, "docs": SEELANG_DOCS, "language": "SeeLang v1", "extension": ".see"}
 
 @app.post("/indicators/seelang-run")
 def seelang_run(req: SeeReq):
-    # SeeLang is exec-based by design: seelang.py execs with restricted builtins + AST validator.
-    # Do NOT re-add a blunt "__" / "exec(" / "open(" string filter here - it gives a generic error
-    # with no line number and blocks legitimate code. AST validator in seelang.py gives SeeLang line X.
-    # Only secrets are filtered here.
+    # P1: Validator lives in seelang.py (validate_seelang) - rejects __/import/exec/eval/open()/getattr, allows _temp + open as price.
+    # P1 engine uses compile + exec with restricted builtins + validator + line map - the old exec/eval guard blocked it, so it is removed.
+    # Do NOT re-check raw code here - validate_seelang strips comments/strings first, so "# __" in a comment does not fail.
+    try:
+        _validator = getattr(_SEELANG_MODULE, "validate_seelang", None)
+        if _validator:
+            _ok, _err, _ln, _txt = _validator(req.code or "")
+            if not _ok:
+                return {"ok": False, "error": f"{_err} (line {_ln}: {_txt})", "line": _ln}
+    except Exception as _ve:
+        pass
     _code = (req.code or "")
+    # Credentials guard stays in main.py (not in validator) - scripts cannot access credentials
     for _bad in ("LIVE_PIN", "ACCOUNTS", "password"):
         if _bad in _code:
             return {"ok": False, "error": f"SeeLang: forbidden keyword '{_bad}' - scripts cannot access credentials"}
@@ -1224,24 +1229,10 @@ def seelang_run(req: SeeReq):
         _sym = resolve_symbol(req.symbol, req.account_id)
     except ValueError as ve:
         return {"ok": False, "error": str(ve)}
-    candles_data = get_adapter(req.account_id).candles(_sym, req.timeframe, 5000)  # v3: was 500, chart has 5000
-    # V1: HTF fetch for security(). If code uses security("H1") / security_multi("H1") /
-    # security_lower_tf("H1"), fetch those TF candles and pass as extra_candles. Without this,
-    # security() raises if HTF data missing.
-    _extra = {}
+    candles_data = get_adapter(req.account_id).candles(_sym, req.timeframe, 5000)  # V1: chart has 5000
     try:
-        import re as _re
-        _tfs = set(_re.findall(r"security(?:_multi|_lower_tf)?\s*\(\s*[\'\"]([^\'\"]+)[\'\"]", _code))
-        for _tf in _tfs:
-            if _tf and str(_tf).upper() != str(req.timeframe).upper():
-                try:
-                    _extra[str(_tf)] = get_adapter(req.account_id).candles(_sym, str(_tf), 5000)
-                except Exception:
-                    pass  # Leave missing - V1 raises with clear HTF error
-    except Exception:
-        pass
-    try:
-        out = run_seelang(req.code or SEELANG_EXAMPLE, candles_data, extra_candles=_extra if _extra else None, inputs_override=req.inputs_override, is_live=bool(getattr(req, "is_live", False)))
+        # P1: pass live mode - backtest = all bars confirmed, live = last bar not confirmed
+        out = run_seelang(req.code or SEELANG_EXAMPLE, candles_data, inputs_override=req.inputs_override, is_live=bool(getattr(req, "is_live", False)))
         # FIX: was only returning plots/shapes/zones - frontend never saw tables/hlines/labels/boxes/lines/strategy.
         # HOMMA_MINI has 0 plots (table+labels only) so it showed "(0 lines)" and nothing drew.
         return {"ok": True, "plots": out.get("plots", {}), "shapes": out.get("shapes", []), "zones": out.get("zones", []),
@@ -1249,8 +1240,7 @@ def seelang_run(req: SeeReq):
                 "labels": out.get("labels", []), "alerts": out.get("alerts", []), "inputs": out.get("inputs", []),
                 "strategy": out.get("strategy", {}), "trades": out.get("trades", []),
                 "label_objs": out.get("label_objs", []), "line_objs": out.get("line_objs", []), "box_objs": out.get("box_objs", []),
-                "table_objs": out.get("table_objs", []), "strat_cfg": out.get("strat_cfg", {}), "candles": len(candles_data),
-                "warnings": out.get("warnings", []), "seelang_version": out.get("seelang_version", 1)}
+                "table_objs": out.get("table_objs", []), "strat_cfg": out.get("strat_cfg", {}), "candles": len(candles_data), "warnings": out.get("warnings", []), "seelang_version": out.get("seelang_version", 1)}
     except Exception as e:
         return {"ok": False, "error": str(e)}
 
@@ -1369,13 +1359,6 @@ async def ws_stream(ws: WebSocket):
     except WebSocketDisconnect:
         pass
 
-
-@app.get("/favicon.ico")
-def favicon():
-    # Browser auto-requests /favicon.ico on every load. No file -> 404 in console, harmless but noisy.
-    # Return 204 so console stays clean. No file needed.
-    from fastapi.responses import Response as _Resp
-    return _Resp(status_code=204)
 
 # Serve the frontend from the backend too. This makes `tauri dev` (devUrl
 # http://127.0.0.1:8000) work and lets you open the UI in a browser.

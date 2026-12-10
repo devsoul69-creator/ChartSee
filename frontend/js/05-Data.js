@@ -16,7 +16,7 @@ async function loadAll(){
     liveResubscribe(); // v35: WS follows the active tab
     const h=await (await fetch(API+'/health')).json();$('health').textContent='Backend • '+h.mode; $('health').className='statusText ok'; var _hd=$('healthDot'); if(_hd){ _hd.className='statusDot ok'; _hd.title='Backend OK • '+h.mode+' • '+new Date(h.time*1000).toLocaleTimeString(); } $('health').title='Backend OK • '+h.mode+' • '+new Date(h.time*1000).toLocaleTimeString();
     let _live=(h.mode==='live' && (h.live_unlocked&&h.live_unlocked[acc()])); window._modeLabel=_live?'LIVE • REAL MONEY':(h.mode==='live'?'LIVE LOCKED • ENTER PIN':'DEMO • PAPER ONLY');
-    const a=await (await fetch(API+'/account?account_id='+acc())).json();updateAccountUI(a); try{ if(typeof syncSymbolBtn==='function') syncSymbolBtn(); }catch(e){}
+    const a=await (await fetch(API+'/account?account_id='+acc())).json();updateAccountUI(a);
     const t=await (await fetch(API+'/tick?symbol='+encodeURIComponent(sym())+'&account_id='+acc())).json();
     if(t.error){log('Tick error '+sym()+': '+t.hint);} 
     // v42-htf-timer: HTF does not need 5000 bars - the chart shows ~120, indicators need a few hundred.
@@ -50,12 +50,7 @@ async function loadAll(){
     renderLeftIndicators(inds.registry||[]);
     if(activeTabId===_loadTabId) saveGlobalsToActiveTab(); window._tfLoading=false; renderChartTabs();
     loadWatchlist(); log('Refreshed '+sym()+' '+tf()+' candles='+arr.length);
-  }catch(e){ window._tfLoading=false; log('Error: '+e.message);
-    // FIX 2026-12-09: Old code set "Backend offline" for ANY error - including a JS bug (Cannot access 'bl'). That lied: backend was online (Watchlist + Account card kept updating via their own fetches). Only mark offline on real network failure.
-    let _isNet=(/failed to fetch|networkerror|load failed|network request failed/i).test(String(e.message||''));
-    if(_isNet){ $('health').textContent='Backend offline'; $('health').className='statusText bad'; var _hd2=$('healthDot'); if(_hd2){ _hd2.className='statusDot bad'; _hd2.title='Backend offline - is python -m server.main running?'; } $('health').title='Backend error - is python -m server.main running? Check ChartSee-Dev-Start.bat / http://127.0.0.1:8000/health'; }
-    else { log('Chart error (backend still online) - health left as-is: '+e.message); }
-  }
+  }catch(e){ window._tfLoading=false; log('Error: '+e.message);$('health').textContent='Backend offline'; $('health').className='statusText bad'; var _hd2=$('healthDot'); if(_hd2){ _hd2.className='statusDot bad'; _hd2.title='Backend offline - is python -m server.main running?'; } $('health').title='Backend error - is python -m server.main running? Check ChartSee-Dev-Start.bat / http://127.0.0.1:8000/health';}
 }
 // v42-broker: per-account last symbol. XM remembers GOLD#, HFM remembers XAUUSD -
 // switching brokers restores THAT broker's last symbol instead of keeping the other broker's name.
@@ -164,7 +159,7 @@ function symDialogPick(name, shift){
   let _cur=null; try{ _cur=getActiveTabState(); }catch(e){}
   if(_cur && _cur.kind==='newtab'){ openQuickChart(name); return; }
   if(shift){ openNewChartTab(name); return; }
-  $('symbol').value=name; try{ if(typeof syncSymbolBtn==='function') syncSymbolBtn(); }catch(e){} candles=[]; draw(); loadAll(); loadWatchlist(); updateActiveTabMeta();
+  $('symbol').value=name; candles=[]; draw(); loadAll(); loadWatchlist(); updateActiveTabMeta();
 }
 
 // Toggles - all hidden until click
@@ -177,12 +172,13 @@ bindProp('logToggle','onclick',()=>{let el=$('logPanel'); if(!el) return; el.cla
 if($('logClear')) $('logClear').onclick=()=>{let b=$('logBody');if(b)b.textContent='';};
 if($('logClose')) $('logClose').onclick=()=>{let el=$('logPanel');el.classList.remove('open');$('logToggle').classList.remove('active');};
 $('account').onchange=()=>{ if($('account').value==='__manage__'){ let _pv=localStorage.getItem('chartsee_last_account')||''; if(_pv && $('account').querySelector('option[value="'+_pv+'"]')) $('account').value=_pv; else $('account').selectedIndex=0; openAccountsDialog(); return; } let _want=$('account').value; try{ let _s=getAppSettings(); if(_s.setAutoFill!==false) localStorage.setItem('chartsee_last_account', _want); }catch(e){} /* P6 PER-BROKER: Dropdown already changed to _want, so acc()==_want. Restore dropdown to OLD broker first, then call switchBackendAccount(_want) which saves OLD tabs under OLD key, POST /connect, loads NEW broker tabs (XM 1,4,6,23,33 / HFM 12,34,6). Old code did restoreSymbol+loadAll with NO /connect and NO tab switch, so same tabs showed on both brokers. */ let _old=window._chartseePrevAccount||localStorage.getItem('chartsee_last_account')||_want; try{ if($('account')) $('account').value=_old; }catch(e){} try{ window._chartseePrevAccount=_want; }catch(e){} switchBackendAccount(_want); };$('symbol').onchange=()=>{ let _cur3=null; try{ _cur3=getActiveTabState(); }catch(e){} if(_cur3 && _cur3.kind==='newtab'){ openQuickChart($('symbol').value); return; } rememberSymbolForAccount(acc(),$('symbol').value); candles=[]; draw(); loadAll(); loadWatchlist(); updateActiveTabMeta(); };
-// P0: #symbol is hidden state, no typing. Symbol change goes via symbolBtn -> Ctrl+K dialog.
+$('symbol').addEventListener('keydown',e=>{ if(e.key==='Enter'){ rememberSymbolForAccount(acc(),$('symbol').value); candles=[]; customPlots={}; draw(); loadAll(); loadWatchlist(); } });
 document.querySelectorAll('#tfbar button').forEach(b=>b.onclick=()=>{window.customTfValue=''; if($('customTF')) $('customTF').value=''; document.querySelectorAll('#tfbar button').forEach(x=>x.classList.remove('active'));b.classList.add('active');view={start:Math.max(0,candles.length-120),end:candles.length};window._tfLoading=true; loadAll(); updateActiveTabMeta();});
 $('magnetStrong').onchange=()=>{magnetMode=$('magnetStrong').checked?'strong':'off'; if(magnetMode==='strong') $('magnetWeak').checked=false; draw();};
 $('magnetWeak').onchange=()=>{magnetMode=$('magnetWeak').checked?'weak':'off'; if(magnetMode==='weak') $('magnetStrong').checked=false; draw();};
-// P0: Symbol button opens Ctrl+K picker. No more free-text symbol input or second search input.
-if($('symbolBtn')) $('symbolBtn').onclick=()=>{ openSymDialog(sym()); };
+// Symbol search: the toolbar input opens the full dialog (typing happens there).
+$('symSearch').onclick=()=>{ openSymDialog($('symSearch').value); };
+$('symSearch').addEventListener('keydown',e=>{ if(e.key==='Enter'){ openSymDialog($('symSearch').value); } });
 // Dialog wiring + Ctrl+K
 $('symDialogSearch').oninput=()=>{ _symSel=0; symDialogRender(); };
 $('symDialogSearch').addEventListener('keydown',e=>{
@@ -193,7 +189,7 @@ $('symDialogSearch').addEventListener('keydown',e=>{
 });
 $('symDialogClose').onclick=closeSymDialog;
 $('symDialog').addEventListener('click',e=>{ if(e.target===$('symDialog')) closeSymDialog(); });
-document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); if($('symDialog') && $('symDialog').classList.contains('open')) closeSymDialog(); else openSymDialog(sym()); } });
+document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); if($('symDialog') && $('symDialog').classList.contains('open')) closeSymDialog(); else openSymDialog($('symSearch')? $('symSearch').value : ''); } });
 let side='BUY'; // v34: default side - was never declared, Place Order threw ReferenceError before BUY/SELL was clicked
 $('sideBuy').onclick=()=>{side='BUY';log('Side BUY')};$('sideSell').onclick=()=>{side='SELL';log('Side SELL')};
 $('connect').onclick=async()=>{const r=await (await fetch(API+'/connect?account_id='+acc(),{method:'POST'})).json();log('Connect: '+JSON.stringify(r));loadAll();};
@@ -202,7 +198,7 @@ $('place').onclick=async()=>{const body={symbol:sym(),side,risk_pct:parseFloat($
 ['showFVG','showOB','showBOS','showPD','showEMA'].forEach(id=>$(id).onchange=()=>{ draw(); updateActiveTabMeta(); });
 $('seescriptExample').onclick=async()=>{let r=await (await fetch(API+'/indicators/seescript-example')).json();$('seescriptCode').value=r.example;$('seescriptStatus').textContent='Example loaded';};
 $('seescriptDocs').onclick=async()=>{let r=await (await fetch(API+'/indicators/seescript-example')).json();$('seescriptOut').textContent=JSON.stringify(r.docs,null,2);};
-$('seescriptConvert').onclick=async()=>{let _code=$('seescriptCode').value; if((_code.includes('script "')||_code.includes("script '")) && !_code.includes('ta.') && !_code.includes('indicator(') && !_code.includes('//@version')){ $('seescriptStatus').textContent='Already SeeScript — no conversion needed'; return; } let r=await (await fetch(API+'/indicators/convert-legacy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:$('seescriptCode').value})})).json();if(r.ok){$('seescriptCode').value=r.seescript;$('seescriptStatus').textContent='Converted — please review';}};
+$('seescriptConvert').onclick=async()=>{let _code=$('seescriptCode').value; if((_code.includes('script "')||_code.includes("script '")) && !_code.includes('ta.') && !_code.includes('indicator(') && !_code.includes('//@version')){ $('seescriptStatus').textContent='Already SeeLang — no conversion needed'; return; } let r=await (await fetch(API+'/indicators/convert-legacy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:$('seescriptCode').value})})).json();if(r.ok){$('seescriptCode').value=r.seescript;$('seescriptStatus').textContent='Converted — please review';}};
 $('seescriptRun').onclick=async()=>{try{let r=await (await fetch(API+'/indicators/seescript-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('seescriptName').value,code:$('seescriptCode').value,symbol:sym(),timeframe:tf(),account_id:acc()})})).json();if(!r.ok){$('seescriptOut').textContent='Error: '+r.error;return;}attachScript($('seescriptName').value||'Untitled', r);$('seescriptOut').textContent='OK Attached: '+Object.keys(r.plots||{}).join(', ')+' | zones '+(r.zones||[]).length+' | marks '+(r.shapes||[]).length+' | labels '+((r.labels||[]).length+(r.label_objs||[]).length)+' | tables '+((r.tables||[]).length+(r.table_objs||[]).length)+' | strategy '+(r.strategy?JSON.stringify(r.strategy):'—');}catch(e){$('seescriptOut').textContent='Fetch error: '+e.message}};
 $('seescriptSave').onclick=async()=>{let r=await (await fetch(API+'/indicators/seescript-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('seescriptName').value,code:$('seescriptCode').value,category:$('seescriptCatSave')?.value||'My Scripts'})})).json();$('seescriptOut').textContent='Saved: '+r.name+' → %APPDATA%/ChartSee/scripts/'+r.name+'.see';$('seescriptStatus').textContent='Saved ✓ — see Library below';loadSeescriptList();};
 
@@ -243,8 +239,7 @@ function wlRemoveFavorite(canon){
 }
 function wlIsFavorite(canon){ return wlFavorites().indexOf(wlCanonOfBroker(canon))!==-1; }
 function wlBrokerLabel(){
-  // P0: Watchlist header shows broker only - no BAL. BAL lives in Account card. Dropdown text contains " • Bal ..." from _acctOptionText, strip it.
-  try{ let o=$('account'); if(o&&o.selectedOptions&&o.selectedOptions[0]){ let t=o.selectedOptions[0].textContent.trim(); let idx=t.indexOf(' • Bal '); if(idx>=0) t=t.slice(0,idx); return t; } }catch(e){}
+  try{ let o=$('account'); if(o&&o.selectedOptions&&o.selectedOptions[0]) return o.selectedOptions[0].textContent.trim(); }catch(e){}
   return acc().toUpperCase();
 }
 // ---- Watchlist v2: Symbol | Last | Chg | Chg% grouped by category + selected-symbol detail card ----
@@ -508,7 +503,9 @@ document.addEventListener('keydown',e=>{
   }
 });
 
-// ---- Account UI: P0 - single place is Account card in Watchlist panel. Top-bar chips removed. Profile menu still shows full detail (hidden behind menu, not a duplicate in main UI). Called from loadAll() + 5s poll. FIX 2026-12-09: 'bl' TDZ - old P0 used bl before its let line, so updateAccountUI threw "Cannot access 'bl' before initialization", loadAll aborted, candles never loaded, and loadAll catch lied "Backend offline". Now bl is declared FIRST, before any use. ----
+// ---- Account UI: full detail lives in the profile menu (appMenu), live
+// Equity + Margin stay glanceable as chips in the top bar. The old sidebar
+// account card is gone. Called from loadAll() after /account returns. ----
 function updateAccountUI(a){
   a=a||{};
   // Cache the current account's balance so the Accounts list + switcher show it without reconnecting.
@@ -516,16 +513,9 @@ function updateAccountUI(a){
   let fmt=v=>(v==null||v==='')?'—':Number(v).toLocaleString(undefined,{maximumFractionDigits:2});
   let free=a.free_margin??a.freeMargin??a.margin_free??a.free??null;
   if(free==null&&a.equity!=null&&a.margin!=null) free=Number(a.equity)-Number(a.margin);
-  // FIX: bl MUST be declared before ANY use. Old P0 used bl in acctCard block above this line.
+  let ce=$('chipEquity'); if(ce) ce.textContent='Eq '+fmt(a.equity);
+  let cm=$('chipMargin'); if(cm) cm.textContent='Margin '+fmt(a.margin);
   let bl=wlBrokerLabel();
-  // P0: Top-bar chips removed - no chipEquity/chipMargin in HTML anymore. Guarded, so no throw if missing.
-  let _lvl=null; if(a.equity!=null && a.margin!=null && Number(a.margin)>0) _lvl=Number(a.equity)/Number(a.margin)*100;
-  let _lvlTxt=_lvl==null?'—':_lvl.toFixed(1)+'%';
-  let _lvlCls=_lvl==null?'':(_lvl>=200?'lvlGreen':(_lvl>=100?'lvlYellow':'lvlRed'));
-  let setAcct=(id,v,cls)=>{ let el=$(id); if(el){ el.textContent=v; if(cls!==undefined) el.className=cls; } };
-  setAcct('acctBal',fmt(a.balance)); setAcct('acctEq',fmt(a.equity)); setAcct('acctMarg',fmt(a.margin)); setAcct('acctFree',fmt(free)); setAcct('acctLevel',_lvlTxt,_lvlCls);
-  setAcct('acctCardBroker',bl);
-  let _modeEl=$('acctCardMode'); if(_modeEl){ let _isLive=(window._modeLabel||'').indexOf('LIVE')===0 && (window._modeLabel||'').indexOf('LOCKED')<0; _modeEl.textContent=_isLive?'LIVE':'DEMO'; _modeEl.className='acctMode'+(_isLive?' live':''); }
   let set=(id,v)=>{ let el=$(id); if(el) el.textContent=v; };
   set('amBroker',bl);
   set('amBal',fmt(a.balance)); set('amEq',fmt(a.equity)); set('amMarg',fmt(a.margin)); set('amFree',fmt(free));
@@ -545,7 +535,7 @@ function updateAccountUI(a){
     let n=b.dataset.n; if(b.dataset.act==='toggle'){ attachedScripts[n].enabled=!attachedScripts[n].enabled; } else if(b.dataset.act==='detach'){ delete attachedScripts[n]; } else if(b.dataset.act==='settings'){ openIndicatorSettings(n); }
     renderAttached(); draw(); saveGlobalsToActiveTab();
   });
-  renderLeftIndicators(); try{ if(typeof renderChartLegend==='function') renderChartLegend(); }catch(e){}
+  renderLeftIndicators();
 }
 function attachScript(name, result){
   // FIX: was attachScript(name, plots) - dropped zones/marks/labels/tables/boxes/lines, so HOMMA_MINI (0 plots) showed 0 lines and VOB zones never drew.
@@ -620,7 +610,7 @@ $('indSettingsApply').onclick=async()=>{
     }
   } else {
     // For custom scripts, we need to get the code from the attached script or re-run
-    log('Settings saved for '+currentIndSettingsName+' (re-run manually from SeeScript panel)');
+    log('Settings saved for '+currentIndSettingsName+' (re-run manually from SeeLang panel)');
   }
   $('indSettingsDialog').classList.remove('open');
   draw();
@@ -650,8 +640,3 @@ async function loadSeescriptList(){ _bindSeescriptSearch();
 
 /* DRAWING TOOLS + INDICATORS DIALOG - ChartSee v4 */
 function drawColor(){ return $('drawColor')?.value||'#2962ff'; } function drawWidth(){ return parseFloat($('drawWidth')?.value||'2'); } function drawExtend(){ return $('drawExtend')?.value||'none'; } function drawStyle(){ return $('drawStyle')?.value||'solid'; }
-
-// P0: Account card poll - every 5s, /account only. No candles, no watchlist reload, so it never flickers the chart.
-let _acctPollTimer=null;
-async function pollAccountCard(){ try{ if(document.hidden) return; let a=await (await fetch(API+'/account?account_id='+acc())).json(); if(a && !a.error) updateAccountUI(a); }catch(e){} }
-try{ if(!_acctPollTimer){ _acctPollTimer=setInterval(pollAccountCard, 5000); } }catch(e){}

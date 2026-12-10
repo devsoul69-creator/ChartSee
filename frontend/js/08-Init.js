@@ -4,9 +4,7 @@ refreshLayoutList();
 
 // v19 top bar helpers
 try{ $('profileBtn').onclick=()=>{ $('appMenu').classList.toggle('open'); }; }catch(e){}
-  // P0: acctChips removed. Account card collapse + symbol button sync on init.
-  try{ let _ah=$('acctCardHead'); if(_ah) _ah.onclick=()=>{ let _c=$('acctCard'); if(_c) _c.classList.toggle('collapsed'); }; }catch(e){}
-  try{ if(typeof syncSymbolBtn==='function') syncSymbolBtn(); }catch(e){}
+try{ let _ch=$('acctChips'); if(_ch) _ch.onclick=()=>{ $('appMenu').classList.add('open'); }; }catch(e){}
 try{ let _cm=$('appMenuConnect'); if(_cm) _cm.onclick=()=>{ $('appMenu').classList.remove('open'); let _c=$('connect'); if(_c) _c.click(); }; }catch(e){}
 try{ let _k=$('appMenuKill'); if(_k) _k.onclick=()=>{ $('appMenu').classList.remove('open'); let _kk=$('killInSettings'); if(_kk) _kk.click(); }; }catch(e){} try{ let _a=$('appMenuAccounts'); if(_a) _a.onclick=()=>{ $('appMenu').classList.remove('open'); openAccountsDialog(); }; }catch(e){}
 
@@ -119,7 +117,7 @@ $('setDlChange').onclick=()=>log('Downloads folder is set by your browser - chan
   // v17: fav is on each dynamic card
   if($('newTabSearch')) $('newTabSearch').oninput=()=>{ let q=($('newTabSearch').value||'').toLowerCase(); document.querySelectorAll('.newTabSavedCard').forEach(card=>{ let nm=(card.querySelector('.newTabCardName')?.textContent||'').toLowerCase(); card.style.display=(q && nm.indexOf(q)===-1)?'none':''; }); };
   if($('newTabSort')) $('newTabSort').onclick=()=>log('Sort: most recent saved layout first (only New + Saved shown for now)');
-  initChartTabs(); (async()=>{ await populateAccountsDropdown(); if(!candles.length){ loadAll(); } else { draw(); } loadWatchlist(); setInterval(loadWatchlist,15000); liveConnect(); })(); // v35: live WS stream
+  initChartTabs(); draw(); loadAll(); loadWatchlist(); setInterval(loadWatchlist,15000); liveConnect(); (async()=>{ try{ await populateAccountsDropdown(); }catch(e){} })(); // FIX 2026-12-10: Chart must NOT wait for /accounts (MT5) - draw empty grid + loadAll immediately, accounts load in background // v35: live WS stream
   // v25: version stamp - proves WHICH index.html the app actually loaded. If this line is missing from your log, you are running an older copy.
   window.CHARTSEE_FRONTEND_VERSION='v42-ACCOUNTS-2026-12-09b';
   setTimeout(()=>{ try{ log('ChartSee frontend v42-split-clock loaded - Chart Settings: Symbol/Status/Scales/Canvas/Trading/Alerts/Events + chart templates'); }catch(e){} }, 400);

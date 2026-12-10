@@ -1,0 +1,24 @@
+# SMC_FVG_OB_Mitigation.see - SMC proof, Stage 1 FVG only
+# @seelang=2
+# Stage 1: FVG only. Stage 2 OB and Stage 3 Mitigation are locked definitions, not yet coded.
+# FVG locked definition:
+#   Bullish FVG = gap between high[i-2] and low[i] when low[i] > high[i-2]
+#   Bearish FVG = gap between low[i-2] and high[i] when high[i] < low[i-2]
+# Drawn with box_new. No var persistence needed for Stage 1 (vector-style).
+script "SMC FVG OB Mitigation" on chart
+showFVG = input_bool("Show FVG", True)
+bullColor = input_color("Bull FVG", "#089981")
+bearColor = input_color("Bear FVG", "#f23645")
+# FVG detection - loop bars, i from 2 to last
+if showFVG:
+    for i in range(2, len(close)):
+        # Bullish FVG
+        if low[i] > high[i - 2]:
+            top = low[i]
+            bottom = high[i - 2]
+            box_new(left=i - 2, top=top, right=i + 5, bottom=bottom, color=bullColor, bgcolor=bullColor, text="FVG+")
+        # Bearish FVG
+        if high[i] < low[i - 2]:
+            top = low[i - 2]
+            bottom = high[i]
+            box_new(left=i - 2, top=top, right=i + 5, bottom=bottom, color=bearColor, bgcolor=bearColor, text="FVG-")

@@ -1,13 +1,13 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ChartSee v42 • No Left Panel + No Acct Card</title>
-<link rel="stylesheet" href="css/Style.css?v=FIX-2026-12-09-permanent">
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ChartSee v42 • P0 Top Bar</title>
+<link rel="stylesheet" href="css/Style.css?v=FIX-2026-12-10-FLOATING-v3-SEELANG">
 <!-- ChartSee v42: HTML shell. Styles in css/Style.css, JS in js/01-Api.js .. js/08-Init.js (load order matters - do not reorder). -->
 </head><body><div id="app">
 <div id="chartTabBar"><div id="chartTabs"></div><button id="newChartTab" title="New chart tab">＋</button><div id="tabBarSpacer"></div><button id="winLayoutBtn" title="Layout" style="width:32px;height:28px;border:none;background:transparent;color:#858b9b;cursor:pointer;flex:0 0 32px">▦</button><button id="appMenuBtnTab" title="Menu  ...">...</button><button id="winMin" title="Minimize">—</button><button id="winMax" title="Maximize / Fullscreen">□</button><button id="winClose" title="Close">✕</button></div>
 <div id="mainToolbar">
   <div class="tbGroup tbLeft">
     <button id="profileBtn" title="Profile — ChartSee account">C</button>
-    <!-- Top bar is chart-only. Account lives in bottom bar + Settings popup only (no Watchlist card). Symbol is a BUTTON, not a free-text input - click opens Ctrl+K picker. Hidden #symbol keeps all existing sym() logic working. -->
-    <button id="symbolBtn" title="Symbol — click to search (Ctrl+K)"><span id="symbolBtnSym">XAUUSD</span><span class="symbolBtnArrow">▾</span></button><input id="symbol" type="hidden" value="XAUUSD">
+    <!-- P0: Top bar is chart-only. Eq/Margin moved to Account card in Watchlist panel. Symbol is a BUTTON, not a free-text input - click opens Ctrl+K picker. Hidden #symbol keeps all existing sym() logic working. -->
+    <button id="symbolBtn" title="Symbol — click to search (Ctrl+K)"><span id="symbolBtnSym">XAUUSD</span><span id="symbolBtnDesc">Gold Spot / U.S. Dollar</span><span class="symbolBtnArrow">▾</span></button><input id="symbol" type="hidden" value="XAUUSD">
     <button id="alertBtn" title="+ Alert">+ Alert <span id="alertCount"></span></button>
     <span class="tbSep"></span>
     <div class="tfPill"><div class="tfbar" id="tfbar"><button data-tf="M1">1m</button><button data-tf="M5">5m</button><button data-tf="M15" class="active">15m</button><button data-tf="M30">30m</button><button data-tf="H1">1h</button><button data-tf="H4">4h</button><button data-tf="D1">D</button><button data-tf="W1">W</button><button data-tf="MN1">M</button></div><select id="customTF" title="Timeframe — native MT5 + synthetic intervals">
@@ -20,7 +20,7 @@
     <select id="chartType" title="Chart Type"><option value="candles">🕯 Candles</option><option value="bars">Bars</option><option value="line">Line</option><option value="area">Area</option><option value="heikin">Heikin Ashi</option><option value="renko">Renko (approx)</option></select></div>
     <button id="indDialogBtn">Indicators</button>
     <button id="saveWorkspaceBtn" title="Save current chart as a Workspace - chart + indicators + drawings + Chart Style + account" style="padding:6px 12px;border-radius:8px;border:1px solid #2962ff;background:#2962ff;color:#fff;font-size:12px;font-weight:600;cursor:pointer">💾 Save Workspace</button><select id="tplLoad" title="Chart Style presets"><option value="">Chart Style…</option></select><button style="display:none" id="tplSave" title="Save Chart Style">💾 Chart Style</button>
-    <button id="seescriptToggle">✨ SeeScript</button>
+    <button id="seescriptToggle">✨ SeeLang</button>
     <span class="tbSep"></span>
     <button id="replayToggle" title="Bar Replay">⏮ Replay</button><button id="replayPrev" title="Replay step back">◀</button><button id="replayPlay" title="Replay play">▶</button><button id="replayNext" title="Replay step forward">▶▶</button><span id="replayInfo" style="color:#787b86"></span>
     <button id="undoBtn" title="Undo Ctrl+Z">↩ Undo</button><button id="redoBtn" title="Redo Ctrl+Y">↪ Redo</button>
@@ -46,10 +46,7 @@
 <div style="margin-top:6px;font-size:10px;color:#787b86;text-align:center;line-height:1.3" id="activeToolLabel">Cross</div>
 </div>
 <div id="drawPalette"><label>Color <input id="drawColor" type="color" value="#2962ff" title="Drawing color"></label><label>Width <select id="drawWidth" title="Line width"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label><label>Extend <select id="drawExtend" title="Trend extend"><option value="none">—</option><option value="right">→</option><option value="both">↔</option></select></label><label>Style <select id="drawStyle" title="Line style"><option value="solid">—</option><option value="dashed">--</option></select></label></div>
-<aside id="left" style="display:none !important" aria-hidden="true" data-deleted-panel="left-removed-2026-12-10">
-<!-- #left PERMANENTLY HIDDEN 2026-12-10: Attached Scripts / Broker Symbols / Drawing panel deleted from screen. -->
-<!-- Kept hidden in DOM only so showFVG/showOB/showBOS/showPD/showEMA + attachedList + drawProps + drawingsMgrBtn still exist for JS. -->
-<!-- Visible attach/detach is now: floating 5-indicators card + Indicators dialog only. Drawings Select+Delete comes later as a new function, not #left. -->
+<aside id="left">
 <div style="display:none" id="smcState"><input type="checkbox" id="showFVG" checked><input type="checkbox" id="showOB" checked><input type="checkbox" id="showBOS" checked><input type="checkbox" id="showPD" checked><input type="checkbox" id="showEMA" checked></div>
 <div class="legend">Scroll = zoom · Drag = pan · Hover = crosshair<br>Zones auto-detected from swings.</div>
 <h3>Attached scripts <span id="attachCount" class="count"></span></h3><div id="attachedList" class="hint">No script attached — run a script to attach it.</div>
@@ -88,8 +85,8 @@
   <div class="indPane" id="atrPaneWrap"><canvas id="atrPane"></canvas></div>
 </div>
 <div id="seescriptPanel">
-<div class="seesHead"><b style="color:#fff">✨ SeeScript <span style="color:#787b86;font-weight:400">— ChartSee Script • .see</span></b><span id="seescriptStatus" style="font-size:11px;color:#7ee2a0;margin-left:8px">Ready</span><div style="margin-left:auto;display:flex;gap:6px"><button id="seescriptExample">Example</button><button id="seescriptDocs">Docs</button><button id="seescriptConvert">Import Old Script</button><button id="seescriptRun" class="primary">▶ Run on Chart</button><button id="seescriptSave">💾 Save</button><button id="seescriptClose">✕ Close</button></div></div>
-<div class="seesBody"><div class="seesEditor"><div style="display:flex;gap:8px;padding:6px 10px"><input id="seescriptName" value="My EMA Cross" style="flex:1"><select id="seescriptCatSave" title="Script category"><option>My Scripts</option><option>SMC</option><option>Trend</option><option>Examples</option></select></div><textarea id="seescriptCode" spellcheck="false"># My EMA Cross - SeeScript v1
+<div class="seesHead"><b style="color:#fff">✨ SeeLang <span style="color:#787b86;font-weight:400">— ChartSee Script • .see</span></b><span id="seescriptStatus" style="font-size:11px;color:#7ee2a0;margin-left:8px">Ready</span><div style="margin-left:auto;display:flex;gap:6px"><button id="seescriptExample">Example</button><button id="seescriptDocs">Docs</button><button id="seescriptConvert">Import Old Script</button><button id="seescriptRun" class="primary">▶ Run on Chart</button><button id="seescriptSave">💾 Save</button><button id="seescriptClose">✕ Close</button></div></div>
+<div class="seesBody"><div class="seesEditor"><div style="display:flex;gap:8px;padding:6px 10px"><input id="seescriptName" value="My EMA Cross" style="flex:1"><select id="seescriptCatSave" title="Script category"><option>My Scripts</option><option>SMC</option><option>Trend</option><option>Examples</option></select></div><textarea id="seescriptCode" spellcheck="false"># My EMA Cross - SeeLang v1
 script "My EMA Cross" on chart
 fastLen = 12
 slowLen = 26
@@ -107,8 +104,17 @@ mark(crossDown(fast, slow), label="SELL", color="red")</textarea></div>
 <div id="watchlist">Loading…</div>
 <div id="wlDetail"></div>
 <!-- P0: Account card - single place for account money. Was in top bar (Eq/Margin) + Watchlist header (BAL) + profile menu. Now only here. Collapsible, per-broker, 5s poll. -->
-<!-- Account card removed 2026-12-10: single source is bottom bar + Settings popup. No info lost. -->
-
+<div id="acctCard" class="acctCard">
+<div class="acctCardHead" id="acctCardHead" title="Account — click to collapse/expand"><span><b>Account</b> <span id="acctCardBroker">—</span> <span id="acctCardMode" class="acctMode">DEMO</span></span><span id="acctCardToggle">▾</span></div>
+<div id="acctCardBody" class="acctCardBody">
+<div class="acctRow"><span>Balance</span><b id="acctBal">—</b></div>
+<div class="acctRow"><span>Equity</span><b id="acctEq">—</b></div>
+<div class="acctRow"><span>Margin</span><b id="acctMarg">—</b></div>
+<div class="acctRow"><span>Free Margin</span><b id="acctFree">—</b></div>
+<div class="acctRow"><span>Margin Level</span><b id="acctLevel">—</b></div>
+<div id="acctCardNote" class="acctNote">Updated every 5s from MT5.</div>
+</div>
+</div>
 <div class="hint">Click to open · Shift-click opens a new chart tab · ★ removes · + adds.</div>
 </aside>
 <button id="wlExpand" title="Show watchlist">‹ Watchlist</button>
@@ -120,7 +126,7 @@ mark(crossDown(fast, slow), label="SELL", color="red")</textarea></div>
 </aside>
 </div>
 <div id="logPanel"><div id="logPanelHead"><span>Terminal — Log</span><span id="logHint" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#787b86;font-size:11px;padding:0 8px"></span><span style="display:flex;gap:6px"><button id="logClear">Clear</button><button id="logClose">✕</button></span></div><div id="logBody"></div></div>
-<div id="bottomBar"><button id="logToggle">LOG</button><span class="statusGroup"><span class="statusLabel">Account</span><select id="account"><option value="xm">XMGlobal • 169429913</option><option value="hfm">HFM • 198725490</option><option disabled>──────────</option><option value="__manage__">Manage accounts…</option></select><span id="healthWrap" title="Backend status"><span id="healthDot" class="statusDot"></span><span id="health" class="statusText">Backend</span></span><button id="connect" class="statusBtn" title="MT5 connection"><span id="mt5Dot" class="statusDot"></span> MT5</button></span><span style="margin-left:auto">ChartSee • SeeScript • DEMO = Paper only</span></div>
+<div id="bottomBar"><button id="logToggle">LOG</button><span class="statusGroup"><span class="statusLabel">Account</span><select id="account"><option value="xm">XMGlobal • 169429913</option><option value="hfm">HFM • 198725490</option><option disabled>──────────</option><option value="__manage__">Manage accounts…</option></select><span id="healthWrap" title="Backend status"><span id="healthDot" class="statusDot"></span><span id="health" class="statusText">Backend</span></span><button id="connect" class="statusBtn" title="MT5 connection"><span id="mt5Dot" class="statusDot"></span> MT5</button></span><span style="margin-left:auto">ChartSee • SeeLang • DEMO = Paper only</span></div>
 <div id="indDialog"><div class="indBox"><div style="padding:18px 20px 0;display:flex;justify-content:space-between"><h2 style="margin:0">Indicators, metrics, and strategies</h2><button id="indDialogClose" style="background:#fff;border:none;font-size:20px">X</button></div><div class="indSearch"><input id="indSearch" placeholder="Search - EMA, RSI, MACD"><button id="indSearchClear" style="background:#f0f3fa;color:#111">Clear</button></div><div class="indBody"><div class="indNav"><small>Personal</small><div data-cat="myscripts" class="active">My Scripts</div><div data-cat="favorites">Favorites</div><small>Built-in</small><div data-cat="technicals">Technicals</div><div data-cat="smc">SMC</div><small>Community</small><div data-cat="community">Community (soon)</div></div><div class="indList" id="indDialogList"></div></div><div style="padding:12px 20px;border-top:1px solid #e0e3eb;font-size:12px;color:#787b86">Attached: <span id="indAttachedCount">0</span></div></div></div>
 <div id="toolFlyout"></div>
 <div class="dialog" id="drawingsDialog"><div class="dialogBox"><h3>All Drawings - proof list</h3><div class="hint">Each row shows the real saved type of the drawing. Click a row to select it on the chart. Change the Type dropdown to convert it (Ray / Trendline / Extended Line).</div><div id="drawingsList"></div><div style="display:flex;gap:6px;margin-top:10px"><button id="drawingsCopyProof" class="primary">Copy proof text</button><button onclick="document.getElementById('drawingsDialog').classList.remove('open')">Close</button></div><div class="hint" id="drawingsProofHint" style="margin-top:6px"></div></div></div>
@@ -322,14 +328,14 @@ mark(crossDown(fast, slow), label="SELL", color="red")</textarea></div>
   <div class="symDialogHint">Click = current chart &nbsp;·&nbsp; Shift+click = new tab &nbsp;·&nbsp; ↑↓ navigate &nbsp;·&nbsp; Enter select &nbsp;·&nbsp; Esc close &nbsp;·&nbsp; Ctrl+K reopen &nbsp;·&nbsp; ★ = watchlist</div>
 </div></div>
 
-<script src="js/01-Api.js?v=FIX-2026-12-09-permanent"></script>
-<script src="js/02-Live.js?v=FIX-2026-12-09-permanent"></script>
-<script src="js/03-Tabs.js?v=FIX-2026-12-09-permanent"></script>
-<script src="js/04-Core.js?v=FIX-2026-12-09-permanent"></script>
-<script src="js/05-Data.js?v=FIX-2026-12-09-permanent"></script>
-<script src="js/06-Drawings.js?v=FIX-2026-12-09-permanent"></script>
-<script src="js/07-Toolbar.js?v=FIX-2026-12-09-permanent"></script>
-<script src="js/08-Init.js?v=FIX-2026-12-09-permanent"></script>
+<script src="js/01-Api.js?v=FIX-2026-12-10-FLOATING-v3-SEELANG"></script>
+<script src="js/02-Live.js?v=FIX-2026-12-10-FLOATING-v3-SEELANG"></script>
+<script src="js/03-Tabs.js?v=FIX-2026-12-10-FLOATING-v3-SEELANG"></script>
+<script src="js/04-Core.js?v=FIX-2026-12-10-FLOATING-v3-SEELANG"></script>
+<script src="js/05-Data.js?v=FIX-2026-12-10-FLOATING-v3-SEELANG"></script>
+<script src="js/06-Drawings.js?v=FIX-2026-12-10-FLOATING-v3-SEELANG"></script>
+<script src="js/07-Toolbar.js?v=FIX-2026-12-10-FLOATING-v3-SEELANG"></script>
+<script src="js/08-Init.js?v=FIX-2026-12-10-FLOATING-v3-SEELANG"></script>
 
 <div id="accountsDialog" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;align-items:center;justify-content:center">
   <div class="accMD" style="background:#1e222d;border:1px solid #363c4e;border-radius:10px;width:880px;max-width:96vw;max-height:92vh;overflow:hidden;display:flex;flex-direction:column">

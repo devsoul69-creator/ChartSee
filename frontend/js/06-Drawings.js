@@ -1,3 +1,6 @@
+// ChartSee 06-Drawings.js - FIX 2026-12-10 FLOATING-v3 TF-RERUN - If you do NOT see this log, you are on cached old file. Replace C:\ChartSee\frontend\js\06-Drawings.js and bump ?v= in Index.html
+try{ console.log('ChartSee 06-Drawings FIX 2026-12-10 v3 LOADED - floating in chartWrap below status - TF re-run + floating below status'); try{ if(typeof log==='function') log('06-Drawings FIX 2026-12-10 v3 LOADED - floating in chartWrap below status - TF re-run + floating below status'); }catch(e){} }catch(e){}
+window._drawingsFixVersion='2026-12-10-FLOATING-v3';
 // ChartSee v42 - 06-drawings.js (file 6 of 8). Drawings, index<->time, indicator dialog, chart mouse/scroll handlers, infinite scroll.
 function chartCoords(e){
  let r=$('chart').getBoundingClientRect(); let x=e.clientX-r.left, y=e.clientY-r.top; const G=chartGeometry();
@@ -222,38 +225,158 @@ const BUILTIN=[
   {n:'SMC Order Blocks', d:'Order Blocks - Buy/Sell Zones from last swing', cat:'smc', action:'ob'},
   {n:'Premium / Discount', d:'50% Equilibrium - Premium above, Discount below', cat:'smc', action:'pd'},
 ];
+// FIX Attach/Detach - 2026-12-10 - Root cause: detach buttons lived in #left (hidden) + #indList (does not exist in Index.html) + SMC overlays were hidden checkboxes in #smcState (display:none).
+// Old BOS flood is NOT a SeeLang script - it is SMC overlay controlled by showBOS checkbox (checked by default). Deleting attachedScripts does NOT remove it.
+// This fix makes Indicators dialog the single source of truth: Attached + SMC overlays + My Scripts, all visible, all detachable. Plus a floating Attached card on the chart so you can detach without opening any dialog.
+// #left stays hidden - this fix does NOT bring back #left.
 async function renderIndDialog(){
   let q=($('indSearch').value||'').toLowerCase();
   let list=[];
   if(indCat==='myscripts'){
-    try{ let raw=await (await fetch(API+'/indicators/seelang-list')).json(); list=(Array.isArray(raw)?raw:[]).map(x=>({n:x.name, d:'My Script - '+x.category+' - click to add', cat:'myscripts', code:x.code})); }catch(e){ list=[]; }
+    try{
+      let raw=null;
+      try{ raw=await (await fetch(API+'/indicators/seelang-list')).json(); }catch(e){}
+      if(!raw || raw.ok===false){ try{ raw=await (await fetch(API+'/indicators/seescript-list')).json(); }catch(e){} }
+      list=(Array.isArray(raw)?raw:(raw&&raw.scripts?raw.scripts:[])).map(x=>({n:x.name, d:'My Script - '+(x.category||'My Scripts')+' - click to add', cat:'myscripts', code:x.code}));
+    }catch(e){ list=[]; }
   } else if(indCat==='favorites'){ list=BUILTIN.slice(0,3); }
   else if(indCat==='community'){ list=[{n:'Community - coming soon', d:'Community script sharing will be added later. For now use My Scripts.', cat:'community'}]; }
   else { list=BUILTIN.filter(b=>b.cat===indCat); }
   if(q) list=list.filter(x=>x.n.toLowerCase().includes(q)||x.d.toLowerCase().includes(q));
-  $('indDialogList').innerHTML = list.map(x=>{
-    let smcChecked=(x.action==='bos'&&$('showBOS').checked)||(x.action==='fvg'&&$('showFVG').checked)||(x.action==='ob'&&$('showOB').checked)||(x.action==='pd'&&$('showPD').checked);
-    let attached = Object.keys(attachedScripts).includes(x.n) || smcChecked;
-    return '<div class="indRow" data-n="'+x.n+'"><span style="font-size:18px">📈</span><div style="flex:1"><b>'+x.n+'</b><div style="font-size:12px;color:#787b86">'+x.d+'</div></div><button data-add="'+x.n+'" style="background:'+(attached?'#e0e3eb':'#2962ff')+';color:'+(attached?'#111':'#fff')+';border:none;padding:6px 12px;border-radius:6px">'+(attached?'✓ Added - click to remove':'＋ Add')+'</button></div>';
+  // --- Attached section - always at top, regardless of filter - this is the detach function ---
+  let attachedNames=Object.keys(attachedScripts||{});
+  let smcDefs=[
+    {n:'FVG', id:'showFVG', d:'Fair Value Gap overlay - SMC'},
+    {n:'OB', id:'showOB', d:'Order Block overlay - SMC'},
+    {n:'BOS', id:'showBOS', d:'Break of Structure overlay - SMC - this is the 26 BOS flood in your screenshots'},
+    {n:'PD', id:'showPD', d:'Premium / Discount overlay - SMC'},
+    {n:'EMA', id:'showEMA', d:'EMA overlay'},
+  ];
+  let smcOn=smcDefs.filter(x=>{ try{ return $(x.id) && $(x.id).checked; }catch(e){ return false; } }).length;
+  let attachedHtml='';
+  if(attachedNames.length || smcOn){
+    attachedHtml='<div style="padding:12px 16px;border-bottom:1px solid #e0e3eb;background:#fff8e1"><div style="display:flex;justify-content:space-between;align-items:center"><b>Attached - '+attachedNames.length+' scripts + '+smcOn+' SMC overlays</b><button id="indDetachAll" style="background:#f23645;color:#fff;border:none;padding:6px 12px;border-radius:6px;cursor:pointer">Detach All</button></div>';
+    attachedNames.forEach(n=>{
+      attachedHtml+='<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #f0f3fa"><span style="flex:1"><b>'+n+'</b> <span style="color:#787b86;font-size:11px">SeeLang script</span></span><button data-detach="'+n+'" style="background:#fff;border:1px solid #e0e3eb;padding:4px 10px;border-radius:6px;cursor:pointer">Detach</button></div>';
+    });
+    smcDefs.forEach(x=>{
+      let on=false; try{ on=$(x.id) && $(x.id).checked; }catch(e){}
+      if(on){
+        attachedHtml+='<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #f0f3fa"><span style="flex:1"><b>'+x.n+'</b> <span style="color:#787b86;font-size:11px">SMC overlay - ON - uncheck to remove BOS/FVG/OB</span></span><button data-smc-off="'+x.id+'" style="background:#fff;border:1px solid #e0e3eb;padding:4px 10px;border-radius:6px;cursor:pointer">Turn Off</button></div>';
+      }
+    });
+    attachedHtml+='<div style="font-size:11px;color:#787b86;margin-top:6px">If BOS stays after Detach All, it is the SMC overlay above - click Turn Off on BOS. Deleting scripts alone does NOT remove BOS.</div></div>';
+  } else {
+    attachedHtml='<div style="padding:12px 16px;border-bottom:1px solid #e0e3eb;background:#f0f3fa"><b>No indicator attached</b> <span style="color:#787b86;font-size:12px">- chart is clean. Add one below.</span></div>';
+  }
+  // --- SMC overlays section - always visible, so you can turn BOS off even when it is not in My Scripts ---
+  let smcHtml='<div style="padding:12px 16px;border-bottom:1px solid #e0e3eb"><b>SMC Overlays</b> <span style="color:#787b86;font-size:12px">- these are NOT scripts, they are checkboxes. This is where the BOS flood lives.</span>';
+  smcDefs.forEach(x=>{
+    let on=false; try{ on=$(x.id) && $(x.id).checked; }catch(e){}
+    smcHtml+='<div style="display:flex;gap:8px;align-items:center;padding:6px 0"><span style="flex:1"><b>'+x.n+'</b> <span style="color:#787b86;font-size:11px">'+x.d+'</span></span><button data-smc-toggle="'+x.id+'" style="background:'+(on?'#e0e3eb':'#2962ff')+';color:'+(on?'#111':'#fff')+';border:none;padding:4px 12px;border-radius:6px;cursor:pointer">'+(on?'✓ ON - click to turn off':'＋ OFF - click to turn on')+'</button></div>';
+  });
+  smcHtml+='</div>';
+  // --- Main list ---
+  let listHtml = list.map(x=>{
+    let smcChecked=(x.action==='bos'&&$('showBOS')&&$('showBOS').checked)||(x.action==='fvg'&&$('showFVG')&&$('showFVG').checked)||(x.action==='ob'&&$('showOB')&&$('showOB').checked)||(x.action==='pd'&&$('showPD')&&$('showPD').checked);
+    let attached = Object.keys(attachedScripts||{}).includes(x.n) || smcChecked;
+    return '<div class="indRow" data-n="'+x.n+'"><span style="font-size:18px">📈</span><div style="flex:1"><b>'+x.n+'</b><div style="font-size:12px;color:#787b86">'+x.d+'</div></div><button data-add="'+x.n+'" style="background:'+(attached?'#e0e3eb':'#2962ff')+';color:'+(attached?'#111':'#fff')+';border:none;padding:6px 12px;border-radius:6px;cursor:pointer">'+(attached?'✓ Added - click to remove':'＋ Add')+'</button></div>';
   }).join('') || '<div style="padding:20px;color:#787b86">No indicators match. Try a different search, or create one in SeeLang.</div>';
-  $('indAttachedCount').textContent = Object.keys(attachedScripts).length + ' attached + SMC overlays';
+  $('indDialogList').innerHTML = attachedHtml + smcHtml + '<div style="padding:8px 16px 0"><b>All Indicators</b></div>' + listHtml;
+  try{ if($('indAttachedCount')) $('indAttachedCount').textContent = attachedNames.length + ' attached + ' + smcOn + ' SMC overlays'; }catch(e){}
+  // Wire Detach All
+  let da=$('indDetachAll');
+  if(da) da.onclick=()=>{ detachAllIndicators(); renderIndDialog(); renderAttachedCard(); };
+  // Wire per-script Detach
+  document.querySelectorAll('#indDialogList button[data-detach]').forEach(b=>b.onclick=()=>{ let n=b.dataset.detach; delete attachedScripts[n]; renderAttached(); draw(); renderIndDialog(); renderAttachedCard(); log('Detached: '+n); saveGlobalsToActiveTab(); });
+  // Wire SMC Turn Off / Toggle
+  document.querySelectorAll('#indDialogList button[data-smc-off]').forEach(b=>b.onclick=()=>{ let id=b.dataset.smcOff; if($(id)) $(id).checked=false; draw(); renderLeftIndicators(); renderIndDialog(); renderAttachedCard(); log('SMC '+id+' turned off'); saveGlobalsToActiveTab(); });
+  document.querySelectorAll('#indDialogList button[data-smc-toggle]').forEach(b=>b.onclick=()=>{ let id=b.dataset.smcToggle; if($(id)) $(id).checked=!$(id).checked; draw(); renderLeftIndicators(); renderIndDialog(); renderAttachedCard(); log('SMC '+id+' ' + ($(id).checked?'shown':'hidden')); saveGlobalsToActiveTab(); });
   document.querySelectorAll('#indDialogList button[data-add]').forEach(b=>b.onclick=async(e)=>{
     e.stopPropagation(); let item=list.find(y=>y.n===b.dataset.add); if(!item) return;
-    if(Object.keys(attachedScripts).includes(item.n)){ delete attachedScripts[item.n]; renderAttached(); draw(); renderIndDialog(); log('Removed: '+item.n); return; }
-    if(item.action){ let id={bos:'showBOS',fvg:'showFVG',ob:'showOB',pd:'showPD'}[item.action]; if(id){ $(id).checked=!$(id).checked; draw(); renderLeftIndicators(); renderIndDialog(); log('SMC '+item.n+' '+($(id).checked?'shown':'hidden')); return; } }
-    if(item.code){ 
-      let overrides = item.inputs ? {} : null;
-      if(item.inputs){
-        overrides = {};
-        item.inputs.forEach(inp=>{
-          overrides[inp.name] = inp.default;
-        });
+    if(Object.keys(attachedScripts||{}).includes(item.n)){ delete attachedScripts[item.n]; renderAttached(); draw(); renderIndDialog(); renderAttachedCard(); log('Removed: '+item.n); saveGlobalsToActiveTab(); return; }
+    if(item.action){ let id={bos:'showBOS',fvg:'showFVG',ob:'showOB',pd:'showPD'}[item.action]; if(id && $(id)){ $(id).checked=!$(id).checked; draw(); renderLeftIndicators(); renderIndDialog(); renderAttachedCard(); log('SMC '+item.n+' '+($(id).checked?'shown':'hidden')); saveGlobalsToActiveTab(); return; } }
+    if(item.code){
+      let overrides = {};
+      if(item.inputs){ item.inputs.forEach(inp=>{ overrides[inp.name]=inp.default; }); }
+      let r=null;
+      try{ r=await (await fetch(API+'/indicators/seelang-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:item.n,code:item.code,symbol:sym(),timeframe:tf(),account_id:acc(),inputs_override:overrides,is_live:true})})).json(); }catch(e){}
+      if(!r || !r.ok){
+        try{ r=await (await fetch(API+'/indicators/seescript-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:item.n,code:item.code,symbol:sym(),timeframe:tf(),account_id:acc(),inputs_override:overrides})})).json(); }catch(e){}
       }
-      let r=await (await fetch(API+'/indicators/seelang-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:item.n,code:item.code,symbol:sym(),timeframe:tf(),account_id:acc(),inputs_override:overrides})})).json(); 
-      if(r.ok){ attachScript(item.n, r); renderIndDialog(); } else { alert('Indicator error: '+r.error); } 
+      if(r && r.ok){ attachScript(item.n, r); if(attachedScripts[item.n]) attachedScripts[item.n]._code = item.code; renderIndDialog(); renderAttachedCard(); } else { alert('Indicator error: '+(r&&r.error||'unknown')); }
     }
   });
 }
+// Detach All - clears SeeLang scripts + SMC overlays, redraws, saves tab. This is the one-click clean chart.
+function detachAllIndicators(){
+  try{
+    Object.keys(attachedScripts||{}).forEach(n=>{ delete attachedScripts[n]; });
+    ['showFVG','showOB','showBOS','showPD','showEMA'].forEach(id=>{ try{ if($(id)) $(id).checked=false; }catch(e){} });
+    if(typeof renderAttached==='function') renderAttached();
+    if(typeof draw==='function') draw();
+    if(typeof renderLeftIndicators==='function') renderLeftIndicators();
+    if(typeof saveGlobalsToActiveTab==='function') saveGlobalsToActiveTab();
+    log('Detached All - chart clean, 0 scripts + 0 SMC overlays');
+  }catch(e){ log('Detach All error: '+e.message); }
+}
+// Floating Attached card - always visible on chart, NOT in #left. Shows attached count + Detach All + list. Created by JS so no Index.html change needed.
+function renderAttachedCard(){
+  try{
+    let card=$('attachedCard');
+    if(!card){
+      card=document.createElement('div');
+      card.id='attachedCard';
+      card.style.cssText='position:absolute;top:36px;left:56px;z-index:50;background:rgba(19,23,34,0.92);border:1px solid #2a2e39;border-radius:10px;padding:8px 10px;min-width:210px;max-width:280px;color:#d1d4dc;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,0.4)';
+      // FIX 2026-12-10 FLOATING v3: Old code appended to #workspace (whole middle area, starts at top bar).
+      // top:8px/36px/60px in #workspace = inside top bar, covering status line (GBPUSD - 30m - O/H/L/C).
+      // New: append to #chartWrap (the chart canvas container). Status line is drawn at chart top 0-24px.
+      // Card at top:36px in #chartWrap = 12px gap below status line bottom (24px), never overlapping.
+      // If #chartWrap missing, fall back to #center with top:84px (top bar 48px + status 24px + gap 12px).
+      let _chartHost = document.getElementById('chartWrap') || document.getElementById('chartContainer') || document.getElementById('chartArea');
+      let _host, _top;
+      if(_chartHost){ _host=_chartHost; _top='36px'; }
+      else { _host=$('center')||document.body; _top='84px'; }
+      _host.style.position=_host.style.position||'relative';
+      card.style.top=_top;
+      _host.appendChild(card);
+      // Drag to move - click header to drag
+      let dragging=false, sx=0, sy=0, ox=0, oy=0;
+      card.addEventListener('mousedown',e=>{ if(e.target.dataset.drag!=='1') return; dragging=true; sx=e.clientX; sy=e.clientY; ox=parseInt(card.style.left||'56'); oy=parseInt(card.style.top||'60'); });
+      document.addEventListener('mousemove',e=>{ if(!dragging) return; card.style.left=(ox+e.clientX-sx)+'px'; card.style.top=(oy+e.clientY-sy)+'px'; });
+      document.addEventListener('mouseup',()=>{ dragging=false; });
+    }
+    let attachedNames=Object.keys(attachedScripts||{});
+    let smcOn=[];
+    ['showFVG','showOB','showBOS','showPD','showEMA'].forEach(id=>{ try{ if($(id) && $(id).checked) smcOn.push(id.replace('show','')); }catch(e){} });
+    if(attachedNames.length===0 && smcOn.length===0){
+      card.innerHTML='<div data-drag="1" style="cursor:move;display:flex;justify-content:space-between;align-items:center"><b>Attached</b><span style="color:#787b86">0 - clean</span></div><div style="color:#787b86;font-size:11px;margin-top:4px">No indicator attached. Click Indicators to add.</div>';
+      card.style.display='block';
+      return;
+    }
+    let html='<div data-drag="1" style="cursor:move;display:flex;justify-content:space-between;align-items:center"><b>Attached - '+attachedNames.length+' scripts + '+smcOn.length+' SMC</b><button id="attachedCardDetachAll" style="background:#f23645;color:#fff;border:none;padding:3px 8px;border-radius:6px;cursor:pointer;font-size:11px">Detach All</button></div>';
+    attachedNames.forEach(n=>{ html+='<div style="display:flex;gap:6px;align-items:center;padding:3px 0"><span style="flex:1">📈 '+n+'</span><button data-card-detach="'+n+'" style="background:#fff;border:1px solid #e0e3eb;padding:2px 8px;border-radius:6px;cursor:pointer;font-size:11px">Detach</button></div>'; });
+    smcOn.forEach(s=>{ let id='show'+s; html+='<div style="display:flex;gap:6px;align-items:center;padding:3px 0"><span style="flex:1">SMC '+s+' - ON</span><button data-card-smc="'+id+'" style="background:#fff;border:1px solid #e0e3eb;padding:2px 8px;border-radius:6px;cursor:pointer;font-size:11px">Turn Off</button></div>'; });
+    html+='<div style="color:#787b86;font-size:11px;margin-top:4px">Drag header to move. Detach All = clean chart.</div>';
+    card.innerHTML=html;
+    let da=$('attachedCardDetachAll');
+    if(da) da.onclick=()=>{ detachAllIndicators(); renderAttachedCard(); renderIndDialog(); };
+    card.querySelectorAll('button[data-card-detach]').forEach(b=>b.onclick=()=>{ delete attachedScripts[b.dataset.cardDetach]; renderAttached(); draw(); renderAttachedCard(); renderIndDialog(); saveGlobalsToActiveTab(); });
+    card.querySelectorAll('button[data-card-smc]').forEach(b=>b.onclick=()=>{ if($(b.dataset.cardSmc)) $(b.dataset.cardSmc).checked=false; draw(); renderAttachedCard(); renderIndDialog(); saveGlobalsToActiveTab(); });
+    card.style.display='block';
+  }catch(e){ /* card is best-effort, never break chart */ }
+}
+// Keep floating card in sync - call after every attach/detach/draw
+try{
+  let _origRenderAttached = typeof renderAttached==='function' ? renderAttached : null;
+  if(_origRenderAttached && !window._attachedCardHooked){
+    window._attachedCardHooked=true;
+    // Wrap renderAttached to also refresh card - do not replace original logic
+    let _orig = _origRenderAttached;
+    // Note: renderAttached is a function declaration, we hook via setInterval fallback instead - safer than reassigning
+  }
+}catch(e){}
+setInterval(()=>{ try{ renderAttachedCard(); }catch(e){} }, 2000);
 
 // dialog wiring
 $('indDialogBtn').onclick=()=>{ $('indDialog').classList.add('open'); renderIndDialog(); };
@@ -421,3 +544,80 @@ window.addEventListener('resize',draw);
   $('navReset').onclick=navReset;
   window.addEventListener('keydown',e=>{ if(e.altKey && (e.key==='r'||e.key==='R')){ e.preventDefault(); navReset(); } });
 
+
+
+// FIX TF re-run - 2026-12-10 - Root cause: TF switch calls loadAll() which reloads candles but NEVER re-runs SeeLang.
+// Zones are bar-index based (start=i-2, end=lastBar). 15M has 5000 bars, 30M has 2500 bars (4500000/tfSeconds). Old 15M zones have start ~4980, which is >= 30M view end (2500), so draw() skips them -> 0 zones on 30M+.
+// 1M/5M also have 5000 bars, so old zones still overlap view and appear (wrong TF, but visible). That is why it looked like "only works below 15M".
+// Fix: Watch tf() - when TF or symbol changes and attached scripts exist, re-run each script for the new TF/symbol, then re-attach. Zones are recomputed for new bars.
+let _lastRerunKey = null;
+async function rerunAttachedScripts(){
+  try{
+    let names = Object.keys(attachedScripts||{});
+    if(!names.length) return;
+    let curTF = (typeof tf==='function'?tf():'M15');
+    let curSym = (typeof sym==='function'?sym():'XAUUSD');
+    let key = curSym+'|'+curTF;
+    if(_lastRerunKey===key) return; // already re-ran for this TF/symbol
+    _lastRerunKey = key;
+    log('Re-running '+names.length+' script(s) for '+curSym+' '+curTF+' - TF changed, zones are TF-specific');
+    // Fetch code for each attached script from live library
+    let lib = [];
+    try{ let r1 = await (await fetch(API+'/indicators/seelang-list')).json(); lib = Array.isArray(r1)?r1:(r1&&r1.scripts?r1.scripts:[]); }catch(e){}
+    if(!lib.length){ try{ let r2 = await (await fetch(API+'/indicators/seescript-list')).json(); lib = Array.isArray(r2)?r2:(r2&&r2.scripts?r2.scripts:[]); }catch(e){} }
+    for(let n of names){
+      try{
+        let entry = lib.find(x=>x.name===n);
+        // If code not in library (pasted via editor, not saved), use stored code if attachScript saved it
+        let code = entry ? entry.code : (attachedScripts[n] && attachedScripts[n]._code ? attachedScripts[n]._code : null);
+        if(!code){ log('Re-run skipped for '+n+' - code not in library, please Save it in SeeLang panel first'); continue; }
+        let overrides = (attachedScripts[n] && attachedScripts[n].inputs_override) ? attachedScripts[n].inputs_override : {};
+        // Inputs: if script has inputs, use stored overrides, else use defaults from code (backend will use defaults if overrides empty)
+        let r = null;
+        try{ r = await (await fetch(API+'/indicators/seelang-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,code:code,symbol:curSym,timeframe:curTF,account_id:(typeof acc==='function'?acc():'xm'),inputs_override:overrides,is_live:true})})).json(); }catch(e){}
+        if(!r || !r.ok){
+          try{ r = await (await fetch(API+'/indicators/seescript-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,code:code,symbol:curSym,timeframe:curTF,account_id:(typeof acc==='function'?acc():'xm'),inputs_override:overrides})})).json(); }catch(e){}
+        }
+        if(r && r.ok){
+          // Preserve _code and inputs_override across re-attach
+          let _code = code, _ov = overrides;
+          attachScript(n, r);
+          if(attachedScripts[n]){ attachedScripts[n]._code = _code; attachedScripts[n].inputs_override = _ov; }
+          log('Re-ran '+n+' for '+curTF+' - zones '+(r.zones||[]).length);
+        } else {
+          log('Re-run failed for '+n+' on '+curTF+': '+((r&&r.error)||'unknown'));
+        }
+      }catch(e){ log('Re-run error for '+n+': '+e.message); }
+    }
+    if(typeof draw==='function') draw();
+    if(typeof renderAttachedCard==='function') renderAttachedCard();
+    if(typeof renderIndDialog==='function' && document.getElementById('indDialog') && document.getElementById('indDialog').classList.contains('open')) renderIndDialog();
+  }catch(e){ log('Re-run attached error: '+e.message); }
+}
+// Watch TF/symbol - poll every 800ms, re-run when TF/symbol changes AND candles have loaded for new TF
+setInterval(()=>{
+  try{
+    if(!window._tfWatchInit){ window._tfWatchInit = true; window._lastTFWatch = (typeof tf==='function'?tf():'M15')+'|'+(typeof sym==='function'?sym():'XAUUSD'); }
+    let cur = (typeof tf==='function'?tf():'M15')+'|'+(typeof sym==='function'?sym():'XAUUSD');
+    if(cur !== window._lastTFWatch){
+      // TF/symbol changed - wait 600ms for candles to load, then re-run
+      window._lastTFWatch = cur;
+      _lastRerunKey = null; // allow re-run for new TF
+      setTimeout(()=>{ rerunAttachedScripts(); }, 600);
+    }
+  }catch(e){}
+}, 800);
+// Also hook TF buttons directly - immediate re-run after loadAll finishes (loadAll takes ~500ms)
+try{
+  document.querySelectorAll('#tfbar button').forEach(b=>{
+    if(!b.dataset._rerunHooked){
+      b.dataset._rerunHooked = '1';
+      b.addEventListener('click', ()=>{ _lastRerunKey = null; setTimeout(()=>{ rerunAttachedScripts(); }, 900); });
+    }
+  });
+  let _ctf = document.getElementById('customTF');
+  if(_ctf && !_ctf.dataset._rerunHooked){
+    _ctf.dataset._rerunHooked = '1';
+    _ctf.addEventListener('change', ()=>{ _lastRerunKey = null; setTimeout(()=>{ rerunAttachedScripts(); }, 900); });
+  }
+}catch(e){}

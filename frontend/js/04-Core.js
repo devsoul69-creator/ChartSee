@@ -122,10 +122,15 @@ function candleClock(){
   let _now=Math.floor(Date.now()/1000+(window._csServerOffset||0)); // v42-timer-fix: candle times are SERVER time - compare against the server clock, not UTC. Until the first tick calibrates _csServerOffset, this is UTC and the guard below blanks the timer rather than showing a wrong number.
   let _remain=(_last.time+_barLen)-_now;
   if(_remain<0) _remain=0; // last bar ended, waiting for the next tick/load - shows 00:00
+  // FIX 2026-12-10 TIMER FLICKER: Old code blanked timer when _remain > _barLen by even 1s.
+  // That happens at EVERY bar open (1s clock skew / tick delay) -> timer disappears then reappears.
+  // New: clamp small overshoot to _barLen (show full bar), only blank if _remain > 2*_barLen (real clock problem, offset not yet calibrated).
   if(_remain>_barLen){
-    // Safety net: a forming bar cannot have more than one bar-length left. Never show a number bigger than one bar.
-    if(!window._csClockWarned){ window._csClockWarned=true; try{ log('CLOCK: timer mismatch tf='+_tf+' remain='+_remain+'s > barLen='+_barLen+'s - showing blank.'); }catch(e){} }
-    return {remain:-1};
+    if(_remain > 2*_barLen){
+      if(!window._csClockWarned){ window._csClockWarned=true; try{ log('CLOCK: timer mismatch tf='+_tf+' remain='+_remain+'s > 2x barLen='+_barLen+'s - showing blank. Offset may not be calibrated yet.'); }catch(e){} }
+      return {remain:-1};
+    }
+    _remain=_barLen; // 1s-1bar overshoot = clock skew, show full bar, do not blank
   }
   if(!_mismatch) window._csClockWarned=false; // fully healthy again - the next mismatch will log once
   return {remain:_remain};
@@ -380,7 +385,6 @@ if(window.csStatusChange&&_lb&&vis.length>1){ let _pc=vis[vis.length-2].close; l
 if(window.csStatusVolume&&_lb&&_lb.volume!=null) _parts.push('Vol '+_lb.volume);
 _parts.push('<span style="color:#6d7486">· '+vis.length+' bars · last</span> <b>'+(_lb?_lb.close.toFixed(_p):'—')+'</b>');
 return _parts.join(' · '); })();
- try{ if(typeof renderChartLegend==='function') renderChartLegend(vis); }catch(e){}
  drawIndicatorPanes();
 }
 let leftRegistry=[];
@@ -392,36 +396,6 @@ const LEFT_CODE_MAP={
 };
 function leftSmcId(n){ return n==='SMC_BOS'?'showBOS':(n==='SMC_FVG'?'showFVG':null); }
 function isIndAttached(n){ let sid=leftSmcId(n); if(sid) return $(sid).checked; return !!attachedScripts[n]; }
-// ===== Chart legend 2026-12-09: Attached indicators live ON the chart, like reference screenshot =====
-let _legendCollapsed=false;
-function renderChartLegend(vis){
-  let el=$('chartLegend'); if(!el) return;
-  try{
-    let names=[]; try{ names=Object.keys(attachedScripts||{}); }catch(e){ names=[]; }
-    let smc=[]; try{ if($('showFVG') && $('showFVG').checked) smc.push('FVG'); if($('showOB') && $('showOB').checked) smc.push('OB'); if($('showBOS') && $('showBOS').checked) smc.push('BOS/CHOCH'); if($('showPD') && $('showPD').checked) smc.push('PD'); if($('showEMA') && $('showEMA').checked) smc.push('EMA'); }catch(e){}
-    let total=names.length+smc.length;
-    let last=null; try{ let _v=vis||candles||[]; if(_v.length) last=_v[_v.length-1]; }catch(e){}
-    let volHtml=''; if(last && last.volume!=null){ let v=Number(last.volume); let vs=v>=1000000?(v/1000000).toFixed(2)+'M':(v>=1000?(v/1000).toFixed(2)+'K':v.toFixed(0)); volHtml='<div class="lgVol">Vol '+vs+'</div>'; }
-    let head='<div class="lgHead" id="lgHead"><span>'+total+' indicator'+(total===1?'':'s')+'</span><span class="lgCount">'+(total?'':' - no script attached')+'</span><span style="margin-left:auto"><button id="lgHideAll" title="Hide / show all indicators">👁️</button><button id="lgCollapse" title="Collapse">'+(_legendCollapsed?'▸':'▾')+'</button></span></div>';
-    if(_legendCollapsed){ el.innerHTML=volHtml+head; bindLegendHead(); return; }
-    let rows='';
-    names.forEach(n=>{
-      let s=null; try{ s=attachedScripts[n]||{}; }catch(e){}
-      let off=s && s.enabled===false;
-      let vals=''; try{ let plots=s.plots||{}; let parts=[]; Object.keys(plots).forEach(pk=>{ let arr=plots[pk]; if(!Array.isArray(arr)) return; let v=null; for(let i=arr.length-1;i>=0;i--){ if(arr[i]!=null && isFinite(arr[i])){ v=Number(arr[i]); break; } } if(v!=null) parts.push(pk+' <b>'+v.toFixed(2)+'</b>'); }); vals=parts.join(' • '); if(!vals && s.zones) vals=(s.zones||[]).length+' zones'; }catch(e){}
-      rows+='<div class="lgInd'+(off?' off':'')+'"><span class="lgEye" data-lg="toggle" data-n="'+String(n).replace(/"/g,'&quot;')+'" title="Hide / show">'+(off?'👁️‍🗨️':'👁️')+'</span><span class="lgName">'+String(n).replace(/</g,'&lt;')+'</span><span class="lgVals">'+vals+'</span><button data-lg="settings" data-n="'+String(n).replace(/"/g,'&quot;')+'" title="Settings">⚙️</button><button data-lg="detach" data-n="'+String(n).replace(/"/g,'&quot;')+'" title="Detach">✕</button></div>';
-    });
-    smc.forEach(n=>{ rows+='<div class="lgInd"><span class="lgEye">👁️</span><span class="lgName">'+n+'</span><span class="lgVals">Overlay</span></div>'; });
-    let foot='<div class="lgFoot"><button id="lgDrawings" title="All Drawings">Drawings (<span id="lgDrawCount">0</span>)</button><button id="lgAddInd" title="Add indicator">+ Indicator</button></div>';
-    el.innerHTML=volHtml+head+'<div class="lgBody">'+rows+'</div>'+foot;
-    try{ let _dc=$('lgDrawCount'); if(_dc) _dc.textContent=String((typeof drawings!=='undefined'?drawings.length:0)); }catch(e){}
-    bindLegendHead();
-    el.querySelectorAll('[data-lg]').forEach(b=>{ b.onclick=(e)=>{ e.stopPropagation(); let n=b.dataset.n; let act=b.dataset.lg; if(act==='toggle'){ try{ attachedScripts[n].enabled=!attachedScripts[n].enabled; }catch(e){} renderAttached(); draw(); } else if(act==='detach'){ try{ delete attachedScripts[n]; }catch(e){} renderAttached(); draw(); } else if(act==='settings'){ try{ if(typeof openIndicatorSettings==='function') openIndicatorSettings(n); }catch(e){} } }; });
-    let _ad=$('lgAddInd'); if(_ad) _ad.onclick=()=>{ try{ let _b=$('indDialogBtn'); if(_b) _b.click(); }catch(e){} };
-    let _dr=$('lgDrawings'); if(_dr) _dr.onclick=()=>{ try{ if(typeof openDrawingsManager==='function') openDrawingsManager(); }catch(e){} };
-  }catch(e){}
-  function bindLegendHead(){ try{ let h=$('lgHead'); if(h) h.onclick=(e)=>{ if(e.target.closest('button')){ if(e.target.id==='lgCollapse'){ _legendCollapsed=!_legendCollapsed; renderChartLegend(vis); } else if(e.target.id==='lgHideAll'){ try{ Object.keys(attachedScripts||{}).forEach(k=>{ attachedScripts[k].enabled=!(attachedScripts[k].enabled!==false); }); }catch(e){} renderAttached(); draw(); } return; } _legendCollapsed=!_legendCollapsed; renderChartLegend(vis); }; }catch(e){} }
-}
 function renderLeftIndicators(reg){
  if(reg) leftRegistry=reg;
  if(!leftRegistry.length) return; if(!$('indList')) return; $('indList').innerHTML=leftRegistry.map(n=>{
