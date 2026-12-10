@@ -14,7 +14,7 @@ button.buy{background:#089981;color:#fff} button.sell{background:#f23645;color:#
 /* WORKSPACE - flex row, no grid wrapping */
 #workspace{flex:1;display:flex;min-height:0}
 /* LEFT - 240px */
-#left{display:none!important;width:0!important;flex:0 0 0!important;padding:0!important;border:none!important;overflow:hidden!important}
+#left{width:240px;flex:0 0 240px;background:#131722;border-right:1px solid #2a2e39;overflow-y:auto;padding:10px}
 #left h3{font-size:12px;margin:14px 0 6px;color:#fff;text-transform:uppercase;letter-spacing:.04em}
 #left h3:first-child{margin-top:0}
 .sym{padding:7px 8px;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between;font-size:12px} .sym:hover{background:#1e222d} .sym.active{background:#2962ff;color:#fff}
@@ -31,19 +31,13 @@ canvas{width:100%;height:100%;display:block;cursor:crosshair}
 /* PERMANENT FIX 2026-12-09: duplicate #chartInfo removed - single definition below owns it. Duplicate caused two different pills to fight. */
 #crossLabel{position:absolute;top:8px;right:76px;background:#2962ff;color:#fff;padding:3px 6px;border-radius:4px;font-size:11px;display:none;z-index:2}
 /* SEESCRIPT - docked inside center, 300px when open, 0 when closed */
-/* STEP1 2026-12-10: SeeLang docked RIGHT, 420px wide, full height, not below chart. Locked at 8d526c4. */
-#seescriptPanel{display:none;flex:0 0 420px;width:420px;border-left:2px solid #2962ff;background:#1e222d;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+#seescriptPanel{display:none;flex:0 0 300px;border-top:2px solid #2962ff;background:#1e222d;flex-direction:column;min-height:0}
 #seescriptPanel.open{display:flex}
-.seesHead{display:flex;flex-direction:column;gap:6px;padding:8px 12px;background:#131722;border-bottom:1px solid #2a2e39}
-.seesHeadRow{display:flex;align-items:center;gap:8px}
-.seesHeadActions button{flex:1;padding:7px 6px;font-size:12px;white-space:nowrap}
-.seesHeadActions .primary{flex:1.4}
-#seescriptHide,#seescriptClose{width:28px;height:28px;padding:0;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;flex:0 0 28px}
-#seescriptClose{background:#2a3140}
-.seesBody{display:flex;flex:1;min-height:0;flex-direction:column;overflow-y:auto}
-.seesEditor{flex:0 0 55%;display:flex;flex-direction:column;min-width:0;min-height:0}
+.seesHead{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#131722;border-bottom:1px solid #2a2e39}
+.seesBody{display:flex;flex:1;min-height:0}
+.seesEditor{flex:1;display:flex;flex-direction:column;min-width:0}
 .seesEditor textarea{flex:1;width:100%;background:#0f121a;color:#d1d4dc;border:none;padding:10px;font-family:Consolas,Monaco,monospace;font-size:13px;line-height:1.5;resize:none;outline:none}
-.seesSide{width:auto;flex:1 1 auto;border-left:none;border-top:1px solid #2a2e39;overflow-y:auto;padding:8px 10px;font-size:12px;min-height:0}
+.seesSide{width:280px;flex:0 0 280px;border-left:1px solid #2a2e39;overflow-y:auto;padding:8px 10px;font-size:12px}
 #drawToolbar{width:40px;flex:0 0 40px;background:#131722;border-right:1px solid #2a2e39;display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:4px} #drawToolbar button{width:30px;height:30px;padding:0;font-size:15px;border-radius:6px;background:transparent;border:1px solid transparent} #drawToolbar button.active{background:#2962ff;color:#fff} #indDialog{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:100;align-items:center;justify-content:center} #indDialog.open{display:flex} .indBox{background:#fff;color:#111;width:720px;max-width:94vw;height:560px;max-height:90vh;border-radius:12px;display:flex;flex-direction:column;overflow:hidden} .indSearch{margin:14px 20px 0;display:flex;gap:8px} .indSearch input{flex:1;background:#f0f3fa;border:1px solid #e0e3eb;color:#111;padding:10px 12px;border-radius:8px} .indBody{display:flex;flex:1;min-height:0;margin-top:12px} .indNav{width:190px;flex:0 0 190px;border-right:1px solid #e0e3eb;padding:0 12px;overflow-y:auto;font-size:13px} .indNav div{padding:8px 10px;border-radius:6px;cursor:pointer} .indNav div.active{background:#f0f3fa;font-weight:700} .indList{flex:1;overflow-y:auto;padding:0 12px 12px} .indRow{display:flex;align-items:center;gap:8px;padding:10px 8px;border-bottom:1px solid #f0f3fa} .indRow:hover{background:#f8f9fd}
 /* RIGHT - Order Ticket, 320px, hidden by default */
 #right{width:320px;flex:0 0 320px;background:#131722;border-left:1px solid #2a2e39;overflow-y:auto;padding:12px;display:none}
@@ -191,7 +185,7 @@ button.sell{background:var(--down);border-color:var(--down);color:#fff}
 .dialogBox h3{font-size:14px;letter-spacing:.01em}
 .dialogBox label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#5d6474}
 .dialogBox hr{border:0;border-top:1px solid var(--line)}
-#seescriptPanel{background:var(--panel);border-left-color:var(--accent)}
+#seescriptPanel{background:var(--panel);border-top-color:var(--accent)}
 .seesHead{background:var(--panel);border-bottom:1px solid var(--line)}
 .seesEditor textarea{background:#090c11;font-size:12px}
 .seesSide{border-left-color:var(--line);background:var(--panel)}
@@ -661,11 +655,13 @@ button.accDanger:hover{background:rgba(244,67,54,.12);color:#f44336}
 .acctCard.collapsed #acctCardToggle{transform:rotate(-90deg)}
 #acctCardToggle{display:inline-block;transition:transform .15s}
 
-/* STEP1-FIX2 2026-12-10: #left permanently hidden - no toggle, no purpose. Locked at 8d526c4. */
-#left{display:none!important;width:0!important;flex:0 0 0!important;padding:0!important;border:none!important}
-
-/* STEP1-FIX3 2026-12-10: SeeLang Hide = collapse to thin rail, not vanish. Like Watchlist rail. Locked at e1040b1. */
-#seescriptRail{display:none;flex:0 0 28px;width:28px;background:#1e222d;color:#d1d4dc;border:none;border-left:1px solid #2a2e39;cursor:pointer;writing-mode:vertical-rl;text-orientation:mixed;font-size:11px;letter-spacing:.08em;align-items:center;justify-content:center;padding:10px 0}
+/* P8.2 WORKING-BACKUP: #left permanently hidden, no toggle */
+#left{display:none !important}
+/* P8.2 SeeLang RIGHT side: #workspace is flex row, #center is flex:1, panel is right column 380px */
+#seescriptPanel{flex:0 0 380px !important; border-top:none !important; border-left:2px solid #2962ff !important; background:#1e222d; flex-direction:column; min-height:0; max-width:420px}
+#seescriptPanel.open{display:flex}
+#seescriptRail{display:none; flex:0 0 32px; writing-mode:vertical-rl; background:#1e222d; color:#d1d4dc; border-left:2px solid #2962ff; cursor:pointer; padding:10px 6px; font-size:12px; font-weight:700; align-items:center; justify-content:center}
 #seescriptRail.show{display:flex}
-#seescriptRail:hover{background:#2962ff;color:#fff}
-
+#seescriptHide{background:#1e222d;color:#d1d4dc;border:1px solid #2a2e39;border-radius:6px;padding:4px 10px;cursor:pointer}
+#symDialogClear{background:none;border:none;color:#ff8b95;font-size:13px;cursor:pointer;padding:4px 8px}
+#symDialogClear:hover{color:#fff}

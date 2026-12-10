@@ -1,0 +1,384 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ChartSee v42 • P0 Top Bar</title>
+<link rel="stylesheet" href="css/Style.css?v=FIX-2026-12-10-BACKUP-FIX1">
+<!-- ChartSee v42: HTML shell. Styles in css/Style.css, JS in js/01-Api.js .. js/08-Init.js (load order matters - do not reorder). -->
+</head><body><div id="app">
+<div id="chartTabBar"><div id="chartTabs"></div><button id="newChartTab" title="New chart tab">＋</button><div id="tabBarSpacer"></div><button id="winLayoutBtn" title="Layout" style="width:32px;height:28px;border:none;background:transparent;color:#858b9b;cursor:pointer;flex:0 0 32px">▦</button><button id="appMenuBtnTab" title="Menu  ...">...</button><button id="winMin" title="Minimize">—</button><button id="winMax" title="Maximize / Fullscreen">□</button><button id="winClose" title="Close">✕</button></div>
+<div id="mainToolbar">
+  <div class="tbGroup tbLeft">
+    <button id="profileBtn" title="Profile — ChartSee account">C</button>
+    <!-- P0: Top bar is chart-only. Eq/Margin moved to Account card in Watchlist panel. Symbol is a BUTTON, not a free-text input - click opens Ctrl+K picker. Hidden #symbol keeps all existing sym() logic working. -->
+    <button id="symbolBtn" title="Symbol — click to search (Ctrl+K)"><span id="symbolBtnSym">XAUUSD</span><span id="symbolBtnDesc">Gold Spot / U.S. Dollar</span><span class="symbolBtnArrow">▾</span></button><input id="symbol" type="hidden" value="XAUUSD">
+    <button id="alertBtn" title="+ Alert">+ Alert <span id="alertCount"></span></button>
+    <span class="tbSep"></span>
+    <div class="tfPill"><div class="tfbar" id="tfbar"><button data-tf="M1">1m</button><button data-tf="M5">5m</button><button data-tf="M15" class="active">15m</button><button data-tf="M30">30m</button><button data-tf="H1">1h</button><button data-tf="H4">4h</button><button data-tf="D1">D</button><button data-tf="W1">W</button><button data-tf="MN1">M</button></div><select id="customTF" title="Timeframe — native MT5 + synthetic intervals">
+<option value="">Timeframe…</option>
+<optgroup label="Minutes"><option value="M1">1m</option><option value="M2">2m</option><option value="M3">3m</option><option value="M4">4m</option><option value="M5">5m</option><option value="M6">6m</option><option value="M8">8m (synth)</option><option value="M10">10m</option><option value="M12">12m</option><option value="M15">15m</option><option value="M20">20m</option><option value="M30">30m</option><option value="M45">45m (synth)</option></optgroup>
+<optgroup label="Hours"><option value="H1">1h</option><option value="H2">2h</option><option value="H3">3h</option><option value="H4">4h</option><option value="H5">5h (synth)</option><option value="H6">6h</option><option value="H8">8h</option><option value="H10">10h (synth)</option><option value="H12">12h</option></optgroup>
+<optgroup label="Days / Weeks / Months"><option value="D1">1D</option><option value="D2">2D (synth)</option><option value="D3">3D (synth)</option><option value="D5">5D (synth)</option><option value="W1">1W</option><option value="W2">2W (synth)</option><option value="W3">3W (synth)</option><option value="MN1">1M</option><option value="MN3">3M (synth)</option><option value="MN6">6M (synth)</option><option value="MN12">12M (synth)</option></optgroup>
+</select>
+    <span class="tbSep"></span>
+    <select id="chartType" title="Chart Type"><option value="candles">🕯 Candles</option><option value="bars">Bars</option><option value="line">Line</option><option value="area">Area</option><option value="heikin">Heikin Ashi</option><option value="renko">Renko (approx)</option></select></div>
+    <button id="indDialogBtn">Indicators</button>
+    <button id="saveWorkspaceBtn" title="Save current chart as a Workspace - chart + indicators + drawings + Chart Style + account" style="padding:6px 12px;border-radius:8px;border:1px solid #2962ff;background:#2962ff;color:#fff;font-size:12px;font-weight:600;cursor:pointer">💾 Save Workspace</button><select id="tplLoad" title="Chart Style presets"><option value="">Chart Style…</option></select><button style="display:none" id="tplSave" title="Save Chart Style">💾 Chart Style</button>
+    <button id="seescriptToggle">✨ SeeLang</button>
+    <span class="tbSep"></span>
+    <button id="replayToggle" title="Bar Replay">⏮ Replay</button><button id="replayPrev" title="Replay step back">◀</button><button id="replayPlay" title="Replay play">▶</button><button id="replayNext" title="Replay step forward">▶▶</button><span id="replayInfo" style="color:#787b86"></span>
+    <button id="undoBtn" title="Undo Ctrl+Z">↩ Undo</button><button id="redoBtn" title="Redo Ctrl+Y">↪ Redo</button>
+  </div>
+  <div class="tbGroup tbRight">
+    <span class="tbSep"></span>
+    <button id="kill" style="display:none;background:#7a1212;color:#fff">⛔ Kill</button>
+    <button id="orderToggle" class="primary">📋 Order Ticket</button>
+    <button id="chartSettingsBtn" title="Chart Settings">⚙️</button><button id="fullscreenBtn" title="Fullscreen Shift+F">⛶ Fullscreen</button><button id="snapshotBtn" title="Snapshot PNG">📸 Snapshot</button>
+    <button style="display:none" id="quickSearchBtn" title="Quick Search Ctrl+/">🔍 Quick Search</button>
+  </div>
+</div>
+<div id="workspace"><div id="drawToolbar">
+<button class="toolGrpBtn tool-btn" data-group="cursors" title="Cursors: Cross / Dot / Arrow / Eraser / Demo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19v3"/><path d="M12 2v3"/><path d="M4 12H1"/><path d="M23 12h-3"/><path d="M7.05 7.05L4.93 4.93"/><path d="M19.07 19.07l-2.12-2.12"/><path d="M7.05 16.95l-2.12 2.12"/><path d="M19.07 4.93l-2.12 2.12"/><circle cx="12" cy="12" r="3"/></svg></button>
+<button class="toolGrpBtn tool-btn" data-group="trend" title="Trend: Trendline / Ray / Extended / Info / Angle / H Line / H Ray / V Line / Crossline / Channels / Pitchfork"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="5" r="2.5"/><path d="M7.5 16.5l9-9"/></svg></button>
+<button class="toolGrpBtn tool-btn" data-group="fib" title="Fib & Gann: Retracement / Extension / Channel / Wedge / Time Zone / Fan / Arcs / Gann"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3H3v18"/><path d="M3 9h18"/><path d="M3 15h18"/></svg></button>
+<button class="toolGrpBtn tool-btn" data-group="patterns" title="Patterns: Harmonic / Head & Shoulders / Triangle / Elliott / Cycle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 22h20L12 2z"/></svg></button>
+<button class="toolGrpBtn tool-btn" data-group="forecast" title="Forecast: Long/Short / Bars Pattern / Ghost / Anchored VWAP / Volume Profile / Measurers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></button>
+<button class="toolGrpBtn tool-btn" data-group="shapes" title="Shapes & Brush: Rect / Circle / Ellipse / Triangle / Polyline / Brush / Highlighter / Arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/></svg></button>
+<button class="toolGrpBtn tool-btn" data-group="annotation" title="Annotation: Text / Price Note / Pin / Callout / Table / Emoji"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H4z"/><path d="M8 20h8"/></svg></button>
+<button class="toolGrpBtn tool-btn" data-group="utils" title="Utilities: Measure / Zoom / Magnet / Keep Drawing / Lock / Hide / Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2"/><circle cx="7" cy="16" r="2"/></svg></button>
+<div class="rail-divider"></div><button class="tool-btn" id="railMagnet" title="Magnet: Off (click to cycle)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v9a6 6 0 0 0 12 0V3h-4v9a2 2 0 0 1-4 0V3H6z"/></svg></button><button class="tool-btn" id="railKeep" title="Keep Drawing - tool stays active after each drawing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v4h-4"/></svg></button><button class="tool-btn" id="railLock" title="Lock Drawings - prevent dragging"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button><button class="tool-btn" id="railHide" title="Hide Drawings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="tool-btn" id="railDelete" title="Remove All Drawings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m-9 0l1 14h8l1-14"/></svg></button><div style="display:none"><input type="checkbox" id="keepDrawing"><input type="checkbox" id="magnetStrong"><input type="checkbox" id="magnetWeak"><input type="checkbox" id="lockDrawings"></div>
+<div style="margin-top:6px;font-size:10px;color:#787b86;text-align:center;line-height:1.3" id="activeToolLabel">Cross</div>
+</div>
+<div id="drawPalette"><label>Color <input id="drawColor" type="color" value="#2962ff" title="Drawing color"></label><label>Width <select id="drawWidth" title="Line width"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label><label>Extend <select id="drawExtend" title="Trend extend"><option value="none">—</option><option value="right">→</option><option value="both">↔</option></select></label><label>Style <select id="drawStyle" title="Line style"><option value="solid">—</option><option value="dashed">--</option></select></label></div>
+<aside id="left">
+<div style="display:none" id="smcState"><input type="checkbox" id="showFVG" checked><input type="checkbox" id="showOB" checked><input type="checkbox" id="showBOS" checked><input type="checkbox" id="showPD" checked><input type="checkbox" id="showEMA" checked></div>
+<div class="legend">Scroll = zoom · Drag = pan · Hover = crosshair<br>Zones auto-detected from swings.</div>
+<h3>Attached scripts <span id="attachCount" class="count"></span></h3><div id="attachedList" class="hint">No script attached — run a script to attach it.</div>
+<h3>Broker symbols</h3><div id="symList"></div>
+<h3>Drawing</h3><div class="hint">Color, width, and style live in the floating palette - pick a drawing tool to show it. Select ↖ then click a drawing to edit it.</div>
+<div id="drawProps" style="display:none"><b>Selected drawing</b> <span id="drawPropsName" style="color:var(--muted)"></span><label>Color</label><input id="drawPropsColor" type="color" value="#2962ff"><label>Width</label><select id="drawPropsWidth"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select><label>Style</label><select id="drawPropsStyle"><option value="solid">Solid</option><option value="dashed">Dashed</option></select><label>Extend</label><select id="drawPropsExtend"><option value="none">None</option><option value="right">Extend Right</option><option value="both">Extend Both</option></select><label>Text / Label</label><input id="drawPropsText" type="text" placeholder="Label"><div style="display:flex;gap:5px;margin-top:9px"><button id="drawDup" class="miniBtn" style="flex:1">Duplicate</button><button id="drawDel" class="miniBtn danger" style="flex:1">Delete</button><button id="drawFlip" class="miniBtn" style="flex:1">Flip</button><button id="drawDone" class="miniBtn" style="flex:1">Done</button></div><div class="hint" style="margin-top:7px">Drag handles to resize · drag body to move · Del removes · double-click removes. Blue handle = start point (P1). Click-click also works: 1st click = P1, 2nd click = P2.</div></div>
+<button id="drawingsMgrBtn" class="miniBtn" style="width:100%;margin-top:8px">All Drawings (<span id="drawingsCount">0</span>)</button>
+<div class="hint" style="margin-top:4px">List, prove and convert every drawing.</div>
+</aside>
+<div id="center">
+<!-- v14: New Tab / Workspaces page - only New Layout + Saved Layout -->
+<div id="newTabPage" style="display:none;flex:1;overflow-y:auto;background:#000;padding:36px 48px;color:#d1d4dc">
+  <div style="display:flex;align-items:center;justify-content:space-between;max-width:900px;margin:0 auto">
+    <h1 style="font-size:28px;font-weight:700;color:#fff;margin:0">Workspaces</h1>
+    <div style="display:flex;gap:8px;align-items:center"><button id="newTabFilterAll" style="padding:7px 12px;border-radius:20px;border:1px solid #363c4e;background:#1e222d;color:#d1d4dc;font-size:12px;cursor:pointer">All</button><button id="newTabFilterFav" style="padding:7px 12px;border-radius:20px;border:1px solid #363c4e;background:transparent;color:#d1d4dc;font-size:12px;cursor:pointer">★ Favorites</button><input id="newTabSearch" placeholder="🔍 Search" style="width:260px;padding:9px 14px;border-radius:20px;border:1px solid #363c4e;background:#1e222d;color:#d1d4dc;font-size:13px;outline:none"><button id="newTabSort" title="Sort" style="width:36px;height:36px;border-radius:50%;border:1px solid #363c4e;background:#1e222d;color:#d1d4dc;cursor:pointer">⇅</button></div>
+  </div>
+  <div id="newTabGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;max-width:900px;margin:28px auto 0">
+    <div id="newTabCreate" title="Name it first, then a blank workspace opens. Your current tabs stay open." style="border:1px dashed #4a5168;border-radius:12px;height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;background:transparent;color:#fff;font-size:15px;font-weight:600"><span><span style="font-size:22px;font-weight:300">＋</span> Create new workspace</span><span style="font-size:12px;font-weight:400;color:#858b9b">Name it first — then blank chart</span></div>
+    <div id="newTabSaved" title="Open your saved workspace — its symbol, timeframe, drawings and indicators." style="border:1px solid #363c4e;border-radius:12px;height:140px;padding:18px;cursor:pointer;background:#131722;position:relative;display:flex;flex-direction:column;justify-content:space-between">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start"><button id="newTabFav" title="Favorite — pin this layout to the top. Click to star / unstar." style="background:none;border:none;color:#f5a623;font-size:18px;cursor:pointer;padding:0;line-height:1">☆</button><button id="newTabSavedMenu" title="More — Delete this saved layout" style="background:none;border:none;color:#858b9b;font-size:18px;cursor:pointer;padding:0">⋮</button></div>
+      <div><div id="newTabSavedName" style="color:#fff;font-size:16px;font-weight:600">—</div><div id="newTabSavedSub" style="color:#858b9b;font-size:12px;margin-top:4px">—</div><div style="color:#5d6474;font-size:11px;margin-top:6px">Saved workspace — click to open it</div></div>
+    </div>
+  </div>
+  <div id="layoutCardMenu" style="display:none;position:fixed;z-index:9999;background:#1e222d;border:1px solid #363c4e;border-radius:10px;padding:6px;width:190px;box-shadow:0 12px 30px rgba(0,0,0,.5)"></div>
+  <!-- Quick chart - only what is needed from the reference: one-click symbols, no Screeners / Heatmaps / Calendars / etc. -->
+  <div style="max-width:900px;margin:28px auto 0"><div style="font-size:13px;font-weight:600;color:#fff;margin-bottom:10px">Quick chart</div><div id="newTabQuick" style="display:flex;gap:8px;flex-wrap:wrap"></div><div style="font-size:12px;color:#5d6474;margin-top:8px">Click a symbol to open it in this tab. Shift-click in the watchlist or symbol search still opens a new chart tab directly.</div></div>
+  <div id="newTabCount" style="max-width:900px;margin:14px auto 0;font-size:12px;color:#858b9b"></div>
+  <div id="newTabEmpty" style="max-width:900px;margin:16px auto 0;font-size:12px;color:#858b9b;display:none">No saved workspace yet — click Create new workspace, give it a name, it opens in this tab and is saved. Create another one the same way — all of them will list here.</div>
+  <div style="max-width:900px;margin:16px auto 0;font-size:12px;color:#5d6474">Each layout is independent — drawings/indicators in one never leak into another. Autosave is on: edits to a layout are saved automatically. ⋮ on a card = Rename / Duplicate / Favorite / Share / Delete.</div>
+</div>
+<div id="chartWrap"><div id="chartInfo">Loading…</div><div id="crossLabel"></div><canvas id="chart"></canvas>
+<div id="chartNav" title="Chart navigation"><button id="navZoomOut" title="Zoom out">−</button><button id="navZoomIn" title="Zoom in">+</button><button id="navLeft" title="Scroll left">‹</button><button id="navRight" title="Scroll right">›</button><button id="navReset" title="Reset chart view  Alt + R">↻</button></div></div>
+<div id="indPanes">
+  <div class="indPane" id="rsiPaneWrap"><canvas id="rsiPane"></canvas></div>
+  <div class="indPane" id="macdPaneWrap"><canvas id="macdPane"></canvas></div>
+  <div class="indPane" id="atrPaneWrap"><canvas id="atrPane"></canvas></div>
+</div>
+</div>
+<!-- STEP1 2026-12-10: SeeLang panel moved out of #center to right side (sibling of #center), locked at 8d526c4 -->
+<div id="seescriptPanel">
+<div class="seesHead"><div class="seesHeadRow"><b style="color:#fff">✨ SeeLang <span style="color:#787b86;font-weight:400">— ChartSee Script • .see</span></b><span id="seescriptStatus" style="font-size:11px;color:#7ee2a0;margin-left:8px">Ready</span><div style="margin-left:auto;display:flex;gap:4px"><button id="seescriptHide" title="Hide SeeLang panel (Esc to reopen)">›</button><button id="seescriptClose" title="Close SeeLang console">✕</button></div></div><div class="seesHeadRow seesHeadActions"><button id="seescriptExample">Example</button><button id="seescriptDocs">Docs</button><button id="seescriptConvert">Import Old Script</button><button id="seescriptRun" class="primary">▶ Run on Chart</button><button id="seescriptSave">💾 Save</button></div></div>
+<div class="seesBody"><div class="seesEditor"><div style="display:flex;gap:8px;padding:6px 10px"><input id="seescriptName" value="My EMA Cross" style="flex:1"><select id="seescriptCatSave" title="Script category"><option>My Scripts</option><option>SMC</option><option>Trend</option><option>Examples</option></select></div><textarea id="seescriptCode" spellcheck="false"># My EMA Cross - SeeLang v1
+script "My EMA Cross" on chart
+fastLen = 12
+slowLen = 26
+fast = ema(close, fastLen)
+slow = ema(close, slowLen)
+line(fast, color="#2962ff", name="Fast")
+line(slow, color="#f23645", name="Slow")
+mark(crossUp(fast, slow), label="BUY", color="green")
+mark(crossDown(fast, slow), label="SELL", color="red")</textarea></div>
+<div class="seesSide"><b>📚 My Scripts — Library</b> <span id="seescriptCount" style="font-size:11px;color:#787b86"></span><div style="display:flex;gap:4px;margin:6px 0"><input id="seescriptSearch" placeholder="Search scripts…" style="flex:1"><select id="seescriptCat"><option>All</option><option>My Scripts</option><option>SMC</option><option>Trend</option><option>Examples</option></select></div><div style="font-size:11px;color:#787b86">Attach = show on chart • Load = edit • Trash = delete</div><div id="seescriptList" style="margin-top:6px"></div><hr><b>Output</b><div id="seescriptOut" style="background:#0f121a;padding:8px;border-radius:6px;margin:6px 0;white-space:pre-wrap">—</div><div style="color:#787b86;line-height:1.5;margin-top:10px">Functions: <b style="color:#d1d4dc">ema, sma, wma, rsi, atr, stoch, crossUp, crossDown</b><br>Draw: <b style="color:#d1d4dc">line(), mark(), zone()</b><br>Data: <b style="color:#d1d4dc">close, open, high, low, volume</b></div></div></div></div>
+<button id="seescriptRail" title="Show SeeLang — click to reopen" style="display:none">‹ SeeLang</button>
+<aside id="watchlistPanel">
+<h3>Watchlist <span id="watchlistCount" class="count"></span><button id="wlAdd" title="Add symbol to watchlist">+</button><span id="wlBroker" class="wlBroker"></span><button id="wlCollapse" title="Hide watchlist">›</button></h3>
+<div class="wlCols"><span>Symbol</span><span>Last</span><span>Chg</span><span>Chg%</span></div>
+<div id="watchlist">Loading…</div>
+<div id="wlDetail"></div>
+<!-- P0: Account card - single place for account money. Was in top bar (Eq/Margin) + Watchlist header (BAL) + profile menu. Now only here. Collapsible, per-broker, 5s poll. -->
+<div id="acctCard" class="acctCard">
+<div class="acctCardHead" id="acctCardHead" title="Account — click to collapse/expand"><span><b>Account</b> <span id="acctCardBroker">—</span> <span id="acctCardMode" class="acctMode">DEMO</span></span><span id="acctCardToggle">▾</span></div>
+<div id="acctCardBody" class="acctCardBody">
+<div class="acctRow"><span>Balance</span><b id="acctBal">—</b></div>
+<div class="acctRow"><span>Equity</span><b id="acctEq">—</b></div>
+<div class="acctRow"><span>Margin</span><b id="acctMarg">—</b></div>
+<div class="acctRow"><span>Free Margin</span><b id="acctFree">—</b></div>
+<div class="acctRow"><span>Margin Level</span><b id="acctLevel">—</b></div>
+<div id="acctCardNote" class="acctNote">Updated every 5s from MT5.</div>
+</div>
+</div>
+<div class="hint">Click to open · Shift-click opens a new chart tab · ★ removes · + adds.</div>
+</aside>
+<button id="wlExpand" title="Show watchlist">‹ Watchlist</button>
+<aside id="right">
+<div style="display:flex;justify-content:space-between;align-items:center"><b>Order Ticket — Paper in DEMO</b><button id="orderClose">✕</button></div>
+<div style="display:flex;gap:6px;margin-top:10px"><button id="sideBuy" class="buy" style="flex:1">BUY</button><button id="sideSell" class="sell" style="flex:1">SELL</button></div>
+<label>Balance</label><input id="bal" type="number" value="10000"><label>Risk %</label><input id="riskPct" type="number" value="1" step="0.1"><label>SL pips</label><input id="slPips" type="number" value="30"><label>Volume (auto if empty)</label><input id="vol" placeholder="auto"><label>TP1 / TP2</label><div style="display:flex;gap:6px"><input id="tp1" value="60" style="flex:1"><input id="tp2" value="80" style="flex:1"></div><label>LIVE PIN</label><input id="pin" type="password" placeholder="1234"><button id="place" class="primary" style="width:100%;margin-top:10px;padding:10px">Place Paper Order</button><div id="orderOut" style="font-size:12px;margin-top:8px;background:#0f121a;padding:8px;border-radius:6px">—</div>
+<hr><b>Positions</b><table><thead><tr><th>Ticket</th><th>Sym</th><th>Side</th><th>Vol</th><th>Profit</th></tr></thead><tbody id="posBody"><tr><td colspan="5">—</td></tr></tbody></table>
+</aside>
+</div>
+<div id="logPanel"><div id="logPanelHead"><span>Terminal — Log</span><span id="logHint" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#787b86;font-size:11px;padding:0 8px"></span><span style="display:flex;gap:6px"><button id="logClear">Clear</button><button id="logClose">✕</button></span></div><div id="logBody"></div></div>
+<div id="bottomBar"><button id="logToggle">LOG</button><span class="statusGroup"><span class="statusLabel">Account</span><select id="account"><option value="xm">XMGlobal • 169429913</option><option value="hfm">HFM • 198725490</option><option disabled>──────────</option><option value="__manage__">Manage accounts…</option></select><span id="healthWrap" title="Backend status"><span id="healthDot" class="statusDot"></span><span id="health" class="statusText">Backend</span></span><button id="connect" class="statusBtn" title="MT5 connection"><span id="mt5Dot" class="statusDot"></span> MT5</button></span><span style="margin-left:auto">ChartSee • SeeLang • DEMO = Paper only</span></div>
+<div id="indDialog"><div class="indBox"><div style="padding:18px 20px 0;display:flex;justify-content:space-between"><h2 style="margin:0">Indicators, metrics, and strategies</h2><button id="indDialogClose" style="background:#fff;border:none;font-size:20px">X</button></div><div class="indSearch"><input id="indSearch" placeholder="Search - EMA, RSI, MACD"><button id="indSearchClear" style="background:#f0f3fa;color:#111">Clear</button></div><div class="indBody"><div class="indNav"><small>Personal</small><div data-cat="myscripts" class="active">My Scripts</div><div data-cat="favorites">Favorites</div><small>Built-in</small><div data-cat="technicals">Technicals</div><div data-cat="smc">SMC</div><small>Community</small><div data-cat="community">Community (soon)</div></div><div class="indList" id="indDialogList"></div></div><div style="padding:12px 20px;border-top:1px solid #e0e3eb;font-size:12px;color:#787b86">Attached: <span id="indAttachedCount">0</span></div></div></div>
+<div id="toolFlyout"></div>
+<div class="dialog" id="drawingsDialog"><div class="dialogBox"><h3>All Drawings - proof list</h3><div class="hint">Each row shows the real saved type of the drawing. Click a row to select it on the chart. Change the Type dropdown to convert it (Ray / Trendline / Extended Line).</div><div id="drawingsList"></div><div style="display:flex;gap:6px;margin-top:10px"><button id="drawingsCopyProof" class="primary">Copy proof text</button><button onclick="document.getElementById('drawingsDialog').classList.remove('open')">Close</button></div><div class="hint" id="drawingsProofHint" style="margin-top:6px"></div></div></div>
+<div class="dialog" id="saveWorkspaceDialog"><div class="dialogBox"><h3>💾 Save Workspace</h3><input id="saveWorkspaceName" placeholder="Workspace name — e.g. Aurum Scalp"><label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px;color:#d1d4dc"><input type="checkbox" id="saveWorkspaceFav"> ★ Favorite - pin to top of Workspaces</label><div id="saveWorkspaceMeta" style="font-size:12px;color:#787b86;margin-top:8px"></div><div style="display:flex;gap:6px;margin-top:10px"><button id="saveWorkspaceDo" class="primary">Save Workspace</button><button onclick="document.getElementById('saveWorkspaceDialog').classList.remove('open')">Cancel</button></div><div style="font-size:12px;color:#787b86;margin-top:8px">Saves: symbol + timeframe + chart type + view + indicators with settings + drawings + full Chart Style + account. Reopen it from Workspaces.</div></div></div>
+<div class="dialog" id="tplDialog"><div class="dialogBox"><h3>💾 Chart Style</h3><input id="tplName" placeholder="Chart Style name — e.g. Gold Dark"><div style="display:flex;gap:6px;margin-top:10px"><button id="tplDoSave" class="primary">Save Current Setup</button><button onclick="document.getElementById('tplDialog').classList.remove('open')">Close</button></div><div style="font-size:12px;color:#787b86;margin-top:8px">Saves: a reusable Chart Style preset - colors + grid + scales. Apply it to any chart from the Chart Style dropdown. To save this exact chart, use Save Workspace.</div></div></div>
+<div class="dialog" id="alertDialog"><div class="dialogBox"><h3>🔔 New Alert</h3><label>Symbol</label><input id="alertSym" value="XAUUSD"><label>Condition</label><select id="alertCond"><option value="above">Price crosses ABOVE</option><option value="below">Price crosses BELOW</option><option value="cross">Price crosses (either)</option></select><label>Price</label><input id="alertPrice" type="number" step="0.01"><label>Message</label><input id="alertMsg" placeholder="e.g. Gold broke 3800"><label>Action</label><select id="alertAction"><option value="popup">Popup + Log</option><option value="popup-sound">Popup + Sound</option></select><div style="display:flex;gap:6px;margin-top:10px"><button id="alertDoSave" class="primary">Create Alert</button><button onclick="document.getElementById('alertDialog').classList.remove('open')">Close</button></div><div id="alertList" style="margin-top:10px;font-size:12px"></div></div></div>
+<div class="dialog" id="settingsDialog"><div class="dialogBox csBox">
+<div class="csHead"><h3>Settings</h3><button id="csClose" title="Close">✕</button></div>
+<div class="csBody">
+<div class="csNav">
+<button data-cs="symbol" class="active">Symbol</button>
+<button data-cs="status">Status line</button>
+<button data-cs="scales">Scales and lines</button>
+<button data-cs="canvas">Canvas</button>
+<button data-cs="trading">Trading</button>
+<button data-cs="alerts">Alerts</button>
+<button data-cs="events">Events</button>
+<button data-cs="gateway">Gateway</button>
+</div>
+<div class="csPane">
+<div class="csSection" data-cs="symbol">
+<div class="csGroup">Candles</div>
+<label class="csRow"><input type="checkbox" id="cs_prevClose"> Color bars based on previous close</label>
+<div class="csRow"><span>Body</span><span class="csPair"><input type="color" id="cs_bodyUp" title="Up candle"><input type="color" id="cs_bodyDown" title="Down candle"></span></div>
+<div class="csRow"><span>Borders</span><label class="csInline"><input type="checkbox" id="cs_borderOn"> <span class="csPair"><input type="color" id="cs_borderUp" title="Up border"><input type="color" id="cs_borderDown" title="Down border"></span></label></div>
+<div class="csRow"><span>Wick</span><label class="csInline"><input type="checkbox" id="cs_wickOn"> <span class="csPair"><input type="color" id="cs_wickUp" title="Up wick"><input type="color" id="cs_wickDown" title="Down wick"></span></label></div>
+<div class="csGroup">Data modification</div>
+<div class="csRow"><span>Precision</span><input type="number" id="cs_precision" min="0" max="5" step="1"></div>
+<div class="csRow"><span>Timezone</span><span class="csStatic">MT5 server time</span></div>
+</div>
+<div class="csSection" data-cs="status" style="display:none">
+<div class="csGroup">Instrument</div>
+<label class="csRow"><input type="checkbox" id="cs_statusTitle"> Title</label>
+<label class="csRow"><input type="checkbox" id="cs_statusOHLC"> Chart values (OHLC)</label>
+<label class="csRow"><input type="checkbox" id="cs_statusChange"> Bar change values</label>
+<label class="csRow"><input type="checkbox" id="cs_statusVolume"> Volume</label>
+<div class="csGroup">Indicators</div>
+<label class="csRow"><input type="checkbox" id="cs_statusIndTitles"> Titles</label>
+</div>
+<div class="csSection" data-cs="scales" style="display:none">
+<div class="csGroup">Price labels &amp; lines</div>
+<label class="csRow"><input type="checkbox" id="cs_countdown"> Countdown to bar close</label>
+<label class="csRow"><input type="checkbox" id="cs_lastPrice"> Last price line</label>
+</div>
+<div class="csSection" data-cs="canvas" style="display:none">
+<div class="csGroup">Chart basic styles</div>
+<div class="csRow"><span>Background</span><span class="csPair"><span class="csStatic">Solid</span><input type="color" id="cs_bg"></span></div>
+<label class="csRow"><input type="checkbox" id="cs_gridV"> Vertical grid lines</label>
+<label class="csRow"><input type="checkbox" id="cs_gridH"> Horizontal grid lines</label>
+<label class="csRow"><input type="checkbox" id="cs_crosshair"> Cursor lines (crosshair)</label>
+<label class="csRow"><input type="checkbox" id="cs_watermark"> Watermark — show symbol in chart center</label>
+<div class="csGroup">Scales</div>
+<div class="csRow"><span>Text</span><span class="csPair"><input type="color" id="cs_axisText"><input type="number" id="cs_axisSize" min="8" max="16" step="1"></span></div>
+<div class="csRow"><span>Lines</span><span class="csPair"><input type="color" id="cs_axisLine"></span></div>
+<div class="csGroup">Buttons</div>
+<div class="csRow"><span>Navigation</span><select id="cs_nav"><option value="always">Always</option><option value="hover">Visible on mouse over</option><option value="hidden">Hidden</option></select></div>
+</div>
+<div class="csSection" data-cs="trading" style="display:none">
+<div class="csGroup">General</div>
+<label class="csRow"><input type="checkbox" id="cs_tradeControls"> Trading controls — show Order Ticket button</label>
+<div class="csGroup">Appearance</div>
+<label class="csRow"><input type="checkbox" id="cs_extendLines"> Extended price lines — Entry / SL / TP span full chart width</label>
+<div class="csNote">One-click trading stays off — orders stay PIN-gated. Position / order lines on the chart need position data drawn on the chart (next step).</div>
+</div>
+<div class="csSection" data-cs="alerts" style="display:none">
+<div class="csGroup">Chart line visibility</div>
+<label class="csRow"><input type="checkbox" id="cs_alertLines"> Alert lines — draw a line at each alert price</label>
+<div class="csGroup">Notifications</div>
+<label class="csRow"><input type="checkbox" id="cs_autoHideToasts"> Automatically hide toasts</label>
+</div>
+<div class="csSection" data-cs="gateway" style="display:none">
+<div class="csGroup">Backend gateway</div>
+<div class="csRow"><span>Gateway URL</span><input type="text" id="cs_gateway" placeholder="http://127.0.0.1:8000" style="width:260px"></div>
+<div class="csRow"><span>API token</span><input type="password" id="cs_apiToken" placeholder="leave empty for local dev" style="width:260px"></div>
+<div class="csNote">Same PC: keep the default. Windows gateway on another machine: enter its URL here (e.g. http://192.168.1.10:8000) and the same CHARTSEE_API_TOKEN the gateway was started with. Changing the URL reloads the page; changing only the token takes effect immediately.</div>
+</div>
+<div class="csSection" data-cs="events" style="display:none">
+<div class="csGroup">Events</div>
+<label class="csRow csDisabled"><input type="checkbox" disabled> Ideas</label>
+<label class="csRow csDisabled"><input type="checkbox" disabled> Economic events</label>
+<label class="csRow csDisabled"><input type="checkbox" disabled> Only future events</label>
+<label class="csRow csDisabled"><input type="checkbox" disabled> Events breaks</label>
+<label class="csRow csDisabled"><input type="checkbox" disabled> Latest news</label>
+<label class="csRow csDisabled"><input type="checkbox" disabled> News notification</label>
+<div class="csNote">No events feed connected — ChartSee has no news / economic-calendar source yet.</div>
+</div>
+</div>
+</div>
+<div class="csFoot">
+<select id="csTemplate" title="Chart Style"><option value="">Chart Style…</option></select>
+<span class="csFootSpacer"></span>
+<button id="csCancel">Cancel</button><button id="csOk" class="primary">Ok</button>
+</div>
+</div></div>
+<div class="dialog" id="layoutDialog"><div class="dialogBox"><h3>🗂 Manage Layout</h3><input id="layoutName" placeholder="Layout name — e.g. Gold + SOL"><div style="display:flex;gap:6px;margin-top:10px"><button id="layoutDoSave" class="primary">Save Current Workspace</button><button onclick="document.getElementById('layoutDialog').classList.remove('open')">Close</button></div><div style="font-size:12px;color:#787b86;margin-top:8px">Save As — names a NEW layout from this workspace. Use Save in the top bar to update the current layout (Aurum). Autosave: edits are saved automatically, Save shows ✓ Saved.</div></div></div>
+<div class="dialog" id="quickDialog"><div class="dialogBox"><h3>🔍 Quick Search — Ctrl+/</h3><input id="quickInput" placeholder="Type tool, indicator, or setting…"><div id="quickResults" style="margin-top:10px;max-height:300px;overflow-y:auto"></div></div></div>
+<div class="dialog" id="drawTemplateDialog"><div class="dialogBox"><h3>🎨 Save Drawing Style</h3><input id="drawTplName" placeholder="Drawing Style name — e.g. Thick Red Dashed"><div style="display:flex;gap:6px;margin-top:10px"><button id="drawTplDoSave" class="primary">Save Selected Drawing Style</button><button onclick="document.getElementById('drawTemplateDialog').classList.remove('open')">Close</button></div></div></div>
+<div class="dialog" id="indSettingsDialog"><div class="dialogBox"><h3>⚙️ Indicator Settings</h3><div id="indSettingsContent" style="max-height:400px;overflow-y:auto"></div><div style="display:flex;gap:6px;margin-top:16px"><button id="indSettingsApply" class="primary">Apply</button><button onclick="document.getElementById('indSettingsDialog').classList.remove('open')">Close</button></div></div></div>
+
+<div class="dialog" id="createLayoutDialog"><div class="dialogBox" style="width:420px"><div style="display:flex;justify-content:space-between;align-items:flex-start"><h3 style="margin:0">Create new workspace</h3><button onclick="document.getElementById('createLayoutDialog').classList.remove('open')" style="background:none;border:none;font-size:18px;cursor:pointer;color:#858b9b">✕</button></div><label style="display:block;font-size:12px;color:#858b9b;margin:16px 0 6px">Layout name</label><input id="newLayoutName" placeholder="My layout" style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid #363c4e;background:#1e222d;color:#fff;font-size:14px;outline:none;box-sizing:border-box"><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button id="createLayoutCancel" style="padding:8px 16px;border-radius:8px;border:1px solid #363c4e;background:transparent;color:#d1d4dc;cursor:pointer">Cancel</button><button id="createLayoutDo" class="primary" disabled style="padding:8px 16px;border-radius:8px;opacity:.45;cursor:not-allowed">Create</button></div><div style="font-size:11px;color:#787b86;margin-top:10px">A layout is a saved workspace: symbol, timeframe, chart type, drawings, indicators. Name it first, then set up the chart and it will be saved.</div></div></div>
+<div id="appMenu">
+  <div class="appMenuHead"><div class="appAvatar">C</div><div><b>ChartSee</b><span id="appMenuUser">DEMO - Paper only</span></div></div>
+  <div id="appMenuAccount" class="appMenuAccount">
+    <div class="appMenuAcctHead"><span id="amBroker">—</span><span id="amMode" class="appMenuAcctMode">—</span></div>
+    <div class="appMenuAcctGrid">
+      <div><span>Balance</span><b id="amBal">—</b></div>
+      <div><span>Equity</span><b id="amEq">—</b></div>
+      <div><span>Margin</span><b id="amMarg">—</b></div>
+      <div><span>Free margin</span><b id="amFree">—</b></div>
+    </div>
+    <div class="appMenuAcctFoot"><span id="amLogin"></span><span>Switch broker in the Account dropdown in the bottom bar.</span></div>
+    <div class="appMenuAcctBtns"><button id="appMenuConnect">Connect MT5</button><button id="appMenuKill">Kill switch</button></div>
+    <div class="appMenuAcctBtns"><button id="appMenuAccounts">👥 Broker accounts…</button></div>
+  </div>
+    <button id="appMenuSettings">⚙️ Settings <span class="kbd">Ctrl + ,</span></button>
+  <button id="appMenuReopen">↺ Reopen closed chart tab</button>
+  <div class="appMenuRow"><span>⛶ Zoom</span><div class="zoomCtl"><button id="appZoomOut" title="Zoom out">−</button><span id="appZoomLabel">100%</span><button id="appZoomIn" title="Zoom in">+</button></div></div>
+  <div class="themeThumbRow">
+    <div class="themeThumb" data-theme="system"><div class="thumb sys"></div><span>System</span></div>
+    <div class="themeThumb" data-theme="dark"><div class="thumb dark"></div><span>Dark</span></div>
+    <div class="themeThumb" data-theme="light"><div class="thumb light"></div><span>Light</span></div>
+  </div>
+  <button id="appMenuExit">← Exit ChartSee <span class="kbd">Ctrl + Shift + Q</span></button>
+</div>
+<div class="dialog" id="appSettingsDialog"><div class="dialogBox appSetBox"><div class="appSetHead"><h3>Settings</h3><button id="appSetClose">X</button></div><div class="appSetBody">
+<div class="appSetNav">
+<button data-panel="general" class="active">General</button>
+<button data-panel="tabs">Tabs</button>
+<button data-panel="video">Video &amp; Audio</button>
+<button data-panel="alerts">Alerts</button>
+<button data-panel="service">Service</button>
+<button data-panel="network">Network</button>
+<button data-panel="about">About</button>
+</div>
+<div class="appSetContent">
+<div class="appSetPanel" id="appSet-general">
+<h4>CREDENTIALS AND CROSSHAIR</h4>
+<label class="chk"><input type="checkbox" id="setAutoFill" checked> Auto-fill broker credentials</label>
+<label class="chk"><input type="checkbox" id="setSyncCrosshair"> Sync crosshair across windows</label>
+<h4>THEME</h4><div class="themeRow big"><button data-theme="system" class="themeBtn">System</button><button data-theme="dark" class="themeBtn">Dark</button><button data-theme="light" class="themeBtn">Light</button></div>
+<h4>DOWNLOADS</h4><div class="dlRow"><span>C:\Users\Admin\Downloads</span><button id="setDlChange">Change</button></div>
+<label class="chk"><input type="checkbox" id="setAlwaysAsk"> Always ask where to save files</label>
+<h4>CHART</h4><button id="setOpenChartColors" class="miniBtn">Chart colors / grid / scale...</button><span style="font-size:11px;color:#787b86"> Opens chart settings</span>
+</div>
+<div class="appSetPanel" id="appSet-tabs" style="display:none">
+<h4>ON STARTUP</h4><label class="chk"><input type="checkbox" id="setAutoRestore" checked> Auto-restore tickers and intervals</label>
+<h4>TAB TITLE</h4>
+<label class="chk"><input type="checkbox" id="setTabLogo" checked> Symbol logo</label>
+<label class="chk"><input type="checkbox" id="setTabTicker" checked> Ticker</label>
+<label class="chk"><input type="checkbox" id="setTabChangeIcon" checked> Price change icon</label>
+<label class="chk"><input type="checkbox" id="setTabLastPrice" checked> Last price</label>
+<label class="chk"><input type="checkbox" id="setTabChangePct" checked> Price change %</label>
+<label class="chk"><input type="checkbox" id="setTabLayout" checked> Layout name</label>
+<button id="setTabReset" class="miniBtn">Reset to default</button>
+</div>
+<div class="appSetPanel" id="appSet-video" style="display:none">
+<div id="setMediaStatus" style="font-size:12px;color:#858b9b;line-height:1.5">Camera / mic not checked yet — click Request access so the browser can list your real devices (names stay empty until you allow).</div>
+<button id="setMediaRequest" class="miniBtn" style="margin:8px 0">🔓 Request access — detect camera &amp; mic</button>
+<h4>CAMERA</h4><select id="setCamera"><option value="">No camera — click Request access</option></select><div id="setCamPreview">Camera preview — click Start to test</div><div style="display:flex;gap:6px;margin-top:6px"><button id="setCamStart" class="miniBtn">▶ Start</button><button id="setCamStop" class="miniBtn">⏹ Stop</button></div>
+<h4>MICROPHONE</h4><select id="setMic"><option value="">No mic — click Request access</option></select><div style="display:flex;gap:6px;margin-top:6px"><button id="setMicTest" class="miniBtn">🎤 Test mic — speak, dots move</button><button id="setMicStop" class="miniBtn">⏹ Stop test</button></div>
+<h4>INPUT LEVEL</h4><div class="levelDots"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<div style="font-size:11px;color:#858b9b;margin-top:6px">If the browser blocks access, check the camera icon in the address bar → Allow.</div>
+</div>
+<div class="appSetPanel" id="appSet-alerts" style="display:none">
+<h4>NOTIFICATIONS</h4><label class="chk"><input type="checkbox" id="setSysNotif" checked> Use system notifications for alerts</label>
+<h4>SOUND</h4><div style="display:flex;gap:8px;align-items:center"><span>Vol</span><input type="range" id="setAlertVol" min="0" max="100" value="80" style="flex:1"><span id="setAlertVolLabel">80%</span><button id="setAlertTest" class="miniBtn">Test</button></div>
+</div>
+<div class="appSetPanel" id="appSet-service" style="display:none">
+<h4>PERFORMANCE</h4><label class="chk"><input type="checkbox" id="setDisableHW"> Disable hardware acceleration</label>
+<h4>DANGER — LIVE TRADING</h4><div class="dlRow"><span>Kill switch — stop trading (blocks new orders, does NOT close open positions)</span><button id="killInSettings" style="background:#7a1212;color:#fff;border:none;border-radius:6px;padding:6px 12px;cursor:pointer">⛔ Kill</button></div><div style="font-size:11px;color:#787b86;margin:4px 0 10px">Moved here from the top bar so you cannot hit it by accident. Requires confirm.</div><h4>APP DATA</h4><div class="dlRow"><span>App cache</span><button id="setClearCache">Clear cache</button></div>
+<div class="dlRow"><span>Factory reset</span><button id="setFactoryReset">Back to defaults</button></div>
+</div>
+<div class="appSetPanel" id="appSet-network" style="display:none">
+<h4>PROXY SETTINGS</h4><label class="chk"><input type="checkbox" id="setUseProxy"> Use a proxy server</label>
+<label style="font-size:11px;color:#787b86">PROXY PROTOCOL</label><select id="setProxyProto"><option>HTTP</option><option>HTTPS</option><option>SOCKS5</option></select>
+<label style="font-size:11px;color:#787b86">Server IP or domain*</label><input id="setProxyHost" value="127.0.0.1">
+<label style="font-size:11px;color:#787b86">Port*</label><input id="setProxyPort" value="3128">
+<label style="font-size:11px;color:#787b86">Username</label><input id="setProxyUser" placeholder="">
+<label style="font-size:11px;color:#787b86">Password</label><input id="setProxyPass" type="password" placeholder="">
+<div style="font-size:11px;color:#787b86;margin-top:6px">Stored for the desktop build - the browser handles proxy for this web view.</div>
+</div>
+<div class="appSetPanel" id="appSet-about" style="display:none">
+<div style="display:flex;gap:12px;align-items:center"><div style="width:48px;height:48px;background:#131722;color:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px">CS</div><div><b style="font-size:16px">ChartSee</b><div style="color:#787b86">Version 1.0 - 12/07/2026</div></div></div>
+<div style="background:#e6f7f2;padding:10px;border-radius:8px;margin-top:12px;color:#0a6b52">ChartSee is up to date</div>
+<div style="display:flex;flex-direction:column;gap:6px;margin-top:12px"><a href="#" onclick="return false">Notices &amp; Acknowledgements</a><a href="#" onclick="return false">House rules</a><a href="#" onclick="return false">Release notes</a><a href="#" onclick="return false">Cookies Policy</a></div>
+<div style="color:#787b86;margin-top:12px;font-size:11px">Copyright 2026 ChartSee</div>
+</div>
+</div></div></div></div>
+
+</div> <!-- #app -->
+<!-- Symbol search dialog (ChartSee picker): search + category tabs + description + broker -->
+<div id="symDialog"><div class="symDialogBox">
+  <div class="symDialogHead">
+    <input id="symDialogSearch" placeholder="Search symbol or name — SOL, Bitcoin, EUR" autocomplete="off">
+    <button id="symDialogClose" title="Close (Esc)">✕</button>
+  </div>
+  <div id="symDialogCats"></div>
+  <div id="symDialogList"></div>
+  <div class="symDialogHint">Click = current chart &nbsp;·&nbsp; Shift+click = new tab &nbsp;·&nbsp; ↑↓ navigate &nbsp;·&nbsp; Enter select &nbsp;·&nbsp; Esc close &nbsp;·&nbsp; Ctrl+K reopen &nbsp;·&nbsp; ★ = watchlist</div>
+</div></div>
+
+<script src="js/01-Api.js?v=FIX-2026-12-10-BACKUP-FIX1"></script>
+<script src="js/02-Live.js?v=FIX-2026-12-10-BACKUP-FIX1"></script>
+<script src="js/03-Tabs.js?v=FIX-2026-12-10-BACKUP-FIX1"></script>
+<script src="js/04-Core.js?v=FIX-2026-12-10-BACKUP-FIX1"></script>
+<script src="js/05-Data.js?v=FIX-2026-12-10-BACKUP-FIX1"></script>
+<script src="js/06-Drawings.js?v=FIX-2026-12-10-BACKUP-FIX1"></script>
+<script src="js/07-Toolbar.js?v=FIX-2026-12-10-BACKUP-FIX1"></script>
+<script src="js/08-Init.js?v=FIX-2026-12-10-BACKUP-FIX1"></script>
+
+<div id="accountsDialog" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;align-items:center;justify-content:center">
+  <div class="accMD" style="background:#1e222d;border:1px solid #363c4e;border-radius:10px;width:880px;max-width:96vw;max-height:92vh;overflow:hidden;display:flex;flex-direction:column">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #363c4e"><h3 style="margin:0">Broker Accounts</h3><button onclick="closeAccountsDialog()">✕</button></div>
+    <div class="accMDBody" style="display:flex;flex:1;min-height:0">
+      <div class="accMDList" style="width:32%;border-right:1px solid #363c4e;display:flex;flex-direction:column;min-height:0">
+        <div id="accountsList" style="flex:1;overflow:auto;padding:8px"></div>
+        <div style="padding:10px;border-top:1px solid #363c4e"><button onclick="newAccountForm()" style="width:100%">+ Add New Account</button></div>
+      </div>
+      <div class="accMDDetail" style="width:68%;padding:16px;overflow:auto">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+          <button id="accBackBtn" onclick="showAccountsList()" style="display:none">← Accounts</button>
+          <h4 id="acctFormTitle" style="margin:0">Edit Account</h4>
+          <span id="acctDirtyPill" style="display:none;font-size:11px;color:#ff9800;border:1px solid #ff9800;border-radius:10px;padding:1px 8px">● Unsaved</span>
+        </div>
+        <div class="accFormGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#9CA3AF">Internal ID (auto-generated) <input id="acctId" placeholder="auto from Label" disabled></label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#9CA3AF">Label <input id="acctLabel" placeholder="e.g. Exness" oninput="autoAcctId();acctFieldChanged()"></label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#9CA3AF">Login <input id="acctLogin" inputmode="numeric" placeholder="12345678" oninput="acctFieldChanged()"></label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#9CA3AF">Password <input id="acctPassword" type="password" placeholder="••••••••" oninput="acctFieldChanged()"></label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#9CA3AF">Server <input id="acctServer" list="acctServerList" placeholder="e.g. Exness-MT5" oninput="acctFieldChanged()"></label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#9CA3AF;grid-column:1/-1">MT5 path (optional) <input id="acctPath" placeholder="C:\Program Files\...\terminal64.exe" oninput="acctFieldChanged()"></label>
+        </div>
+        <datalist id="acctServerList"></datalist>
+<div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+          <button id="acctDetectBtn" onclick="detectTerminals()">📡 Detect terminals</button>
+          <select id="acctPathDetect" style="display:none;flex:1" onchange="pickDetectedTerminal()"></select>
+        </div>
+        <div id="acctDetectResult" style="margin-top:6px;font-size:12px;min-height:16px"></div>
+        <div id="acctTestResult" style="margin-top:6px;font-size:12px;min-height:18px"></div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+          <button id="acctTestBtn" onclick="testAccountForm()">Test login</button>
+          <button id="acctSaveBtn" class="primary" onclick="saveAccountForm()">Save account</button>
+        </div>
+        <div id="acctDangerZone" style="margin-top:18px;padding-top:12px;border-top:1px solid #363c4e">
+          <div style="font-size:11px;color:#f44336;margin-bottom:6px">Danger zone</div>
+          <button id="acctDeleteBtn" class="accDanger" onclick="deleteAccountForm()">Delete this account</button>
+        </div>
+        <div style="font-size:11px;color:#8B8B93;margin-top:10px">Saved logins are encrypted (DPAPI) on this machine. Passwords are never shown, even when editing — leave blank to keep the stored one. To test an existing account, re-type its password. Test runs in an isolated process and reconnects your current account afterwards.</div>
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>

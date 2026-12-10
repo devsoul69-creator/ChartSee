@@ -107,9 +107,9 @@ $('setDlChange').onclick=()=>log('Downloads folder is set by your browser - chan
   if($('newLayoutName')) $('newLayoutName').onkeydown=(e)=>{ if(e.key==='Enter' && ($('newLayoutName').value||'').trim()) $('createLayoutDo').click(); };
   if($('createLayoutCancel')) $('createLayoutCancel').onclick=()=>$('createLayoutDialog').classList.remove('open');
   if($('createLayoutDo')) $('createLayoutDo').onclick=()=>{ let name=($('newLayoutName').value||'').trim(); if(!name) return; $('createLayoutDialog').classList.remove('open');
-    let lay={name, sym:'XAUUSD', tf:'M15', chartType:'candles', drawings:[], attachedScripts:{}, customPlots:{}, chartBg:window.chartBg, chartUp:window.chartUp, chartDown:window.chartDown, showGrid:window.showGrid, chartScale:window.chartScale, showFVG:true, showOB:true, showBOS:true, showPD:true, showEMA:true, cs:(typeof CS!=='undefined'?JSON.parse(JSON.stringify(CS)):null), view:{start:0,end:0}, account_id:(typeof acc==='function'?acc():'xm'), time:Date.now(), fav:false}; // P6 PER-BROKER: save to this broker's Workspace list, not global - old code saved to global, then New Tab page (per-broker) did not show it. let _lk=(typeof getLayoutsKey==='function'?getLayoutsKey():'chartsee_layouts'); let all=JSON.parse(localStorage.getItem(_lk)||'[]'); all.push(lay); localStorage.setItem(_lk, JSON.stringify(all)); localStorage.setItem('chartsee_layout_autosave', JSON.stringify(lay)); if(typeof refreshLayoutList==='function') refreshLayoutList();
-    let cur=getActiveTabState(); if(cur && cur.kind==='newtab'){ cur.kind='chart'; cur.symbol='XAUUSD'; cur.timeframe='M15'; cur.chartType='candles'; cur.drawings=[]; cur.candles=[]; cur.view={start:0,end:0}; cur._viewKey=null; cur.layoutName=name; cur.layoutTime=lay.time; loadGlobalsFromActiveTab(); renderChartTabs(); showChartPage(); candles=[]; draw(); loadAll(); }
-    else { if(cur) saveGlobalsToActiveTab(); let tab=createTabState('XAUUSD','M15','candles'); tab.layoutName=name; tab.layoutTime=lay.time; chartTabs.push(tab); activeTabId=tab.id; loadGlobalsFromActiveTab(); renderChartTabs(); showChartPage(); candles=[]; draw(); loadAll(); }
+    let lay={name, sym:'XAUUSD', tf:'M15', chartType:'candles', drawings:[], attachedScripts:{}, customPlots:{}, chartBg:window.chartBg, chartUp:window.chartUp, chartDown:window.chartDown, showGrid:window.showGrid, chartScale:window.chartScale, showFVG:false, showOB:false, showBOS:false, showPD:false, showEMA:false /* P8 + NEWTAB-CLEAN: new Workspace from landing page is 0-clean */, cs:(typeof CS!=='undefined'?JSON.parse(JSON.stringify(CS)):null), view:{start:0,end:0}, account_id:(typeof acc==='function'?acc():'xm'), time:Date.now(), fav:false}; // P6 PER-BROKER: save to this broker's Workspace list, not global - old code saved to global, then New Tab page (per-broker) did not show it. let _lk=(typeof getLayoutsKey==='function'?getLayoutsKey():'chartsee_layouts'); let all=JSON.parse(localStorage.getItem(_lk)||'[]'); all.push(lay); localStorage.setItem(_lk, JSON.stringify(all)); try{ localStorage.setItem((typeof getLayoutsKey==='function'?getLayoutsKey():'chartsee_layouts')+'_autosave', JSON.stringify(lay)); }catch(e){} /* P8: autosave per-broker */ if(typeof refreshLayoutList==='function') refreshLayoutList();
+    let cur=getActiveTabState(); if(cur && cur.kind==='newtab'){ cur.kind='chart'; cur.symbol='XAUUSD'; cur.timeframe='M15'; cur.chartType='candles'; cur.drawings=[]; cur.candles=[]; cur.attachedScripts={}; cur.customPlots={}; cur.showFVG=false; cur.showOB=false; cur.showBOS=false; cur.showPD=false; cur.showEMA=false; cur.view={start:0,end:0}; cur._viewKey=null; cur.layoutName=name; cur.layoutTime=lay.time; loadGlobalsFromActiveTab(); renderChartTabs(); showChartPage(); candles=[]; draw(); loadAll(); }
+    else { if(cur) saveGlobalsToActiveTab(); let tab=createTabState('XAUUSD','M15','candles'); tab.attachedScripts={}; tab.customPlots={}; tab.drawings=[]; tab.showFVG=false; tab.showOB=false; tab.showBOS=false; tab.showPD=false; tab.showEMA=false; tab.layoutName=name; tab.layoutTime=lay.time; chartTabs.push(tab); activeTabId=tab.id; loadGlobalsFromActiveTab(); renderChartTabs(); showChartPage(); candles=[]; draw(); loadAll(); }
     refreshNewTabPage(); log('Workspace created: '+name+' — opened in this tab as blank XAUUSD. It is saved, you can now set it up.'); };
 
   // v17: saved cards are dynamic (.newTabSavedCard) — old single-card handler removed, template #newTabSaved is hidden
@@ -117,7 +117,7 @@ $('setDlChange').onclick=()=>log('Downloads folder is set by your browser - chan
   // v17: fav is on each dynamic card
   if($('newTabSearch')) $('newTabSearch').oninput=()=>{ let q=($('newTabSearch').value||'').toLowerCase(); document.querySelectorAll('.newTabSavedCard').forEach(card=>{ let nm=(card.querySelector('.newTabCardName')?.textContent||'').toLowerCase(); card.style.display=(q && nm.indexOf(q)===-1)?'none':''; }); };
   if($('newTabSort')) $('newTabSort').onclick=()=>log('Sort: most recent saved layout first (only New + Saved shown for now)');
-  initChartTabs(); draw(); loadAll(); loadWatchlist(); setInterval(loadWatchlist,15000); liveConnect(); (async()=>{ try{ await populateAccountsDropdown(); }catch(e){} })(); // FIX 2026-12-10: Chart must NOT wait for /accounts (MT5) - draw empty grid + loadAll immediately, accounts load in background // v35: live WS stream
+  initChartTabs(); (async()=>{ await populateAccountsDropdown(); if(!candles.length){ loadAll(); } else { draw(); } loadWatchlist(); setInterval(loadWatchlist,15000); liveConnect(); })(); // v35: live WS stream
   // v25: version stamp - proves WHICH index.html the app actually loaded. If this line is missing from your log, you are running an older copy.
   window.CHARTSEE_FRONTEND_VERSION='v42-ACCOUNTS-2026-12-09b';
   setTimeout(()=>{ try{ log('ChartSee frontend v42-split-clock loaded - Chart Settings: Symbol/Status/Scales/Canvas/Trading/Alerts/Events + chart templates'); }catch(e){} }, 400);
@@ -132,28 +132,3 @@ try{
   let _wlc=$('wlCollapse'); if(_wlc) _wlc.onclick=()=>{ try{ localStorage.setItem('chartsee_wl_hidden','1'); }catch(e){} _applyWl(); };
   let _wle=$('wlExpand'); if(_wle) _wle.onclick=()=>{ try{ localStorage.setItem('chartsee_wl_hidden','0'); }catch(e){} _applyWl(); };
 }catch(e){}
-
-/* BACKUP-FIX1 2026-12-10: Ctrl+K backup in 08-Init (last file, always runs). */
-document.addEventListener('keydown',e=>{ try{ if((e.ctrlKey||e.metaKey) && e.key && e.key.toLowerCase()==='k'){ e.preventDefault(); let _d=document.getElementById('symDialog'); if(_d && _d.classList.contains('open')){ if(typeof closeSymDialog==='function') closeSymDialog(); } else if(typeof openSymDialog==='function'){ let _v=document.getElementById('symbol'); openSymDialog(_v?_v.value:''); } } }catch(err){} });
-
-/* FIX-Close-Display 2026-12-10 (locked at 8d526c4): panel visible even when open=false, so set style.display directly. */
-document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ var pp=document.getElementById('seescriptPanel'); var rl=document.getElementById('seescriptRail'); if(pp){ pp.classList.remove('open'); pp.style.display='none'; } if(rl){ rl.classList.add('show'); rl.style.display='flex'; } } });
-/* FIX-Toggle-Delegation 2026-12-10 (locked at 8d526c4): Toggle button recreated after Init, so direct handler lost. Use document delegation. */
-/* FIX3 2026-12-10: Hide = rail, Close = fully close, Toggle = open/rail, Rail = reopen. */
-document.addEventListener('mousedown',function(e){
-  var tg=e.target&&e.target.closest?e.target.closest('#seescriptToggle'):null;
-  var rlBtn=e.target&&e.target.closest?e.target.closest('#seescriptRail'):null;
-  var cl=e.target&&e.target.closest?e.target.closest('#seescriptClose'):null;
-  var hd=e.target&&e.target.closest?e.target.closest('#seescriptHide'):null;
-  var pp=document.getElementById('seescriptPanel');
-  var rl=document.getElementById('seescriptRail');
-  function showRail(){ if(rl){ rl.classList.add('show'); rl.style.display='flex'; } }
-  function hideRail(){ if(rl){ rl.classList.remove('show'); rl.style.display='none'; } }
-  function openPanel(){ if(pp){ pp.classList.add('open'); pp.style.display='flex'; } hideRail(); }
-  function hideToRail(){ if(pp){ pp.classList.remove('open'); pp.style.display='none'; } showRail(); }
-  function closePanel(){ if(pp){ pp.classList.remove('open'); pp.style.display='none'; } hideRail(); }
-  if(rlBtn){ openPanel(); e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); return; }
-  if(tg){ if(!pp) return; var isOpen=pp.classList.contains('open')&&pp.style.display!=='none'; if(isOpen){ hideToRail(); } else { openPanel(); } e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); return; }
-  if(hd){ hideToRail(); e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); return; }
-  if(cl){ closePanel(); e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); return; }
-},true);

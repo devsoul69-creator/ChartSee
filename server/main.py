@@ -21,7 +21,7 @@ try:
     from server.core.indicators import REGISTRY
     from server.core.backtest import backtest_simple
     from server.db.store import init_db, save_script, list_scripts, delete_script
-    from server.core.seelang import run_seelang, SEELANG_EXAMPLE, SEELANG_DOCS, convert_legacy_script
+    from server.core.seelang import run_seelang, SEELANG_EXAMPLE, SEELANG_DOCS  # FIX 2026-12-10: converter removed - P1 seelang.py has no converter by design
 except ImportError:
     try:
         from .config import MODE, LIVE_PIN
@@ -30,7 +30,7 @@ except ImportError:
         from .core.indicators import REGISTRY
         from .core.backtest import backtest_simple
         from .db.store import init_db, save_script, list_scripts, delete_script
-        from .core.seelang import run_seelang, SEELANG_EXAMPLE, SEELANG_DOCS, convert_legacy_script
+        from .core.seelang import run_seelang, SEELANG_EXAMPLE, SEELANG_DOCS
     except ImportError:
         import sys, pathlib as _pl
         sys.path.insert(0, str(_pl.Path(__file__).parent))
@@ -40,7 +40,7 @@ except ImportError:
         from core.indicators import REGISTRY
         from core.backtest import backtest_simple
         from db.store import init_db, save_script, list_scripts, delete_script
-        from core.seelang import run_seelang, SEELANG_EXAMPLE, SEELANG_DOCS, convert_legacy_script
+        from core.seelang import run_seelang, SEELANG_EXAMPLE, SEELANG_DOCS
 
 # ===== Accounts store (DPAPI-encrypted, server/accounts.py) =====
 # ACCOUNTS now lives in the encrypted store, not in config.py. Falls back to the
@@ -1281,9 +1281,7 @@ def seescript_save_alias(req: SeeReq):
 def seescript_delete_alias(req: SeeReq):
     return seelang_delete(req)
 
-@app.post("/indicators/convert-legacy")
-def convert_legacy(req: SeeReq):
-    return {"ok": True, "seelang": convert_legacy_script(req.code or "")}
+# FIX 2026-12-10: /indicators/convert-legacy REMOVED - it was the only user of the old converter. P1 seelang.py has no converter by design. Do not restore it.
 @app.websocket("/ws/stream")
 async def ws_stream(ws: WebSocket):
     # v5 N6 + #26: WS was NOT behind CORS or token middleware - any local page could read tick+positions.

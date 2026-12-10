@@ -1,5 +1,5 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ChartSee v42 • P0 Top Bar</title>
-<link rel="stylesheet" href="css/Style.css?v=FIX-2026-12-10-BACKUP-FIX1">
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ChartSee v42 • P8.2 WORKING-BACKUP-FIX</title>
+<link rel="stylesheet" href="css/Style.css?v=P8.2-WORKING-2026-12-10">
 <!-- ChartSee v42: HTML shell. Styles in css/Style.css, JS in js/01-Api.js .. js/08-Init.js (load order matters - do not reorder). -->
 </head><body><div id="app">
 <div id="chartTabBar"><div id="chartTabs"></div><button id="newChartTab" title="New chart tab">＋</button><div id="tabBarSpacer"></div><button id="winLayoutBtn" title="Layout" style="width:32px;height:28px;border:none;background:transparent;color:#858b9b;cursor:pointer;flex:0 0 32px">▦</button><button id="appMenuBtnTab" title="Menu  ...">...</button><button id="winMin" title="Minimize">—</button><button id="winMax" title="Maximize / Fullscreen">□</button><button id="winClose" title="Close">✕</button></div>
@@ -46,7 +46,7 @@
 <div style="margin-top:6px;font-size:10px;color:#787b86;text-align:center;line-height:1.3" id="activeToolLabel">Cross</div>
 </div>
 <div id="drawPalette"><label>Color <input id="drawColor" type="color" value="#2962ff" title="Drawing color"></label><label>Width <select id="drawWidth" title="Line width"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label><label>Extend <select id="drawExtend" title="Trend extend"><option value="none">—</option><option value="right">→</option><option value="both">↔</option></select></label><label>Style <select id="drawStyle" title="Line style"><option value="solid">—</option><option value="dashed">--</option></select></label></div>
-<aside id="left">
+<aside id="left" style="display:none !important">
 <div style="display:none" id="smcState"><input type="checkbox" id="showFVG" checked><input type="checkbox" id="showOB" checked><input type="checkbox" id="showBOS" checked><input type="checkbox" id="showPD" checked><input type="checkbox" id="showEMA" checked></div>
 <div class="legend">Scroll = zoom · Drag = pan · Hover = crosshair<br>Zones auto-detected from swings.</div>
 <h3>Attached scripts <span id="attachCount" class="count"></span></h3><div id="attachedList" class="hint">No script attached — run a script to attach it.</div>
@@ -72,7 +72,7 @@
   </div>
   <div id="layoutCardMenu" style="display:none;position:fixed;z-index:9999;background:#1e222d;border:1px solid #363c4e;border-radius:10px;padding:6px;width:190px;box-shadow:0 12px 30px rgba(0,0,0,.5)"></div>
   <!-- Quick chart - only what is needed from the reference: one-click symbols, no Screeners / Heatmaps / Calendars / etc. -->
-  <div style="max-width:900px;margin:28px auto 0"><div style="font-size:13px;font-weight:600;color:#fff;margin-bottom:10px">Quick chart</div><div id="newTabQuick" style="display:flex;gap:8px;flex-wrap:wrap"></div><div style="font-size:12px;color:#5d6474;margin-top:8px">Click a symbol to open it in this tab. Shift-click in the watchlist or symbol search still opens a new chart tab directly.</div></div>
+  <div style="max-width:900px;margin:28px auto 0"><div style="font-size:13px;font-weight:600;color:#fff;margin-bottom:10px;display:flex;gap:8px;align-items:center">Quick chart <button id="newTabSymSearch" title="Search any symbol — Ctrl+K always works, even on New Tab" style="background:#2962ff;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer">🔍 Search symbol (Ctrl+K)</button></div><div id="newTabQuick" style="display:flex;gap:8px;flex-wrap:wrap"></div><div style="font-size:12px;color:#5d6474;margin-top:8px">Click a symbol to open it in this tab. Shift-click in the watchlist or symbol search still opens a new chart tab directly.</div></div>
   <div id="newTabCount" style="max-width:900px;margin:14px auto 0;font-size:12px;color:#858b9b"></div>
   <div id="newTabEmpty" style="max-width:900px;margin:16px auto 0;font-size:12px;color:#858b9b;display:none">No saved workspace yet — click Create new workspace, give it a name, it opens in this tab and is saved. Create another one the same way — all of them will list here.</div>
   <div style="max-width:900px;margin:16px auto 0;font-size:12px;color:#5d6474">Each layout is independent — drawings/indicators in one never leak into another. Autosave is on: edits to a layout are saved automatically. ⋮ on a card = Rename / Duplicate / Favorite / Share / Delete.</div>
@@ -323,6 +323,7 @@ mark(crossDown(fast, slow), label="SELL", color="red")</textarea></div>
 <div id="symDialog"><div class="symDialogBox">
   <div class="symDialogHead">
     <input id="symDialogSearch" placeholder="Search symbol or name — SOL, Bitcoin, EUR" autocomplete="off">
+    <button id="symDialogClear" title="Clear search + reset category to All">Clear</button>
     <button id="symDialogClose" title="Close (Esc)">✕</button>
   </div>
   <div id="symDialogCats"></div>

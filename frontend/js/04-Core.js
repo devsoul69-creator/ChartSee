@@ -413,7 +413,7 @@ async function toggleLeftIndicator(n){
   }
   let code=LEFT_CODE_MAP[n]||`script "${n}" on chart\nline(ema(close, 14), color="#2962ff", name="${n}")`;
   try{
-    let r=await (await fetch(API+'/indicators/seescript-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,code,symbol:sym(),timeframe:tf(),account_id:acc()})})).json();
+    let r=await (await fetch(API+'/indicators/seelang-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,code,symbol:sym(),timeframe:tf(),account_id:acc()})})).json();
     if(r.ok){ attachScript(n,r); renderLeftIndicators(); log('Indicator '+n+' added to chart'); } else { log('Indicator '+n+' failed: '+(r.error||'unknown')); if($('seescriptOut')) $('seescriptOut').textContent='Indicator error: '+r.error; }
   }catch(e){ log('Indicator '+n+' fetch failed: '+e.message); if($('seescriptOut')) $('seescriptOut').textContent='Indicator fetch error: '+e.message; }
 }
