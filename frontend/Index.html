@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ChartSee v42 • P0 Top Bar</title>
-<link rel="stylesheet" href="css/Style.css?v=FIX-2026-12-10-FLOATING-v3-SEELANG">
+<link rel="stylesheet" href="css/Style.css?v=FIX-2026-12-10-BACKUP-FIX1">
 <!-- ChartSee v42: HTML shell. Styles in css/Style.css, JS in js/01-Api.js .. js/08-Init.js (load order matters - do not reorder). -->
 </head><body><div id="app">
 <div id="chartTabBar"><div id="chartTabs"></div><button id="newChartTab" title="New chart tab">＋</button><div id="tabBarSpacer"></div><button id="winLayoutBtn" title="Layout" style="width:32px;height:28px;border:none;background:transparent;color:#858b9b;cursor:pointer;flex:0 0 32px">▦</button><button id="appMenuBtnTab" title="Menu  ...">...</button><button id="winMin" title="Minimize">—</button><button id="winMax" title="Maximize / Fullscreen">□</button><button id="winClose" title="Close">✕</button></div>
@@ -84,8 +84,10 @@
   <div class="indPane" id="macdPaneWrap"><canvas id="macdPane"></canvas></div>
   <div class="indPane" id="atrPaneWrap"><canvas id="atrPane"></canvas></div>
 </div>
+</div>
+<!-- STEP1 2026-12-10: SeeLang panel moved out of #center to right side (sibling of #center), locked at 8d526c4 -->
 <div id="seescriptPanel">
-<div class="seesHead"><b style="color:#fff">✨ SeeLang <span style="color:#787b86;font-weight:400">— ChartSee Script • .see</span></b><span id="seescriptStatus" style="font-size:11px;color:#7ee2a0;margin-left:8px">Ready</span><div style="margin-left:auto;display:flex;gap:6px"><button id="seescriptExample">Example</button><button id="seescriptDocs">Docs</button><button id="seescriptConvert">Import Old Script</button><button id="seescriptRun" class="primary">▶ Run on Chart</button><button id="seescriptSave">💾 Save</button><button id="seescriptClose">✕ Close</button></div></div>
+<div class="seesHead"><div class="seesHeadRow"><b style="color:#fff">✨ SeeLang <span style="color:#787b86;font-weight:400">— ChartSee Script • .see</span></b><span id="seescriptStatus" style="font-size:11px;color:#7ee2a0;margin-left:8px">Ready</span><div style="margin-left:auto;display:flex;gap:4px"><button id="seescriptHide" title="Hide SeeLang panel (Esc to reopen)">›</button><button id="seescriptClose" title="Close SeeLang console">✕</button></div></div><div class="seesHeadRow seesHeadActions"><button id="seescriptExample">Example</button><button id="seescriptDocs">Docs</button><button id="seescriptConvert">Import Old Script</button><button id="seescriptRun" class="primary">▶ Run on Chart</button><button id="seescriptSave">💾 Save</button></div></div>
 <div class="seesBody"><div class="seesEditor"><div style="display:flex;gap:8px;padding:6px 10px"><input id="seescriptName" value="My EMA Cross" style="flex:1"><select id="seescriptCatSave" title="Script category"><option>My Scripts</option><option>SMC</option><option>Trend</option><option>Examples</option></select></div><textarea id="seescriptCode" spellcheck="false"># My EMA Cross - SeeLang v1
 script "My EMA Cross" on chart
 fastLen = 12
@@ -97,7 +99,6 @@ line(slow, color="#f23645", name="Slow")
 mark(crossUp(fast, slow), label="BUY", color="green")
 mark(crossDown(fast, slow), label="SELL", color="red")</textarea></div>
 <div class="seesSide"><b>📚 My Scripts — Library</b> <span id="seescriptCount" style="font-size:11px;color:#787b86"></span><div style="display:flex;gap:4px;margin:6px 0"><input id="seescriptSearch" placeholder="Search scripts…" style="flex:1"><select id="seescriptCat"><option>All</option><option>My Scripts</option><option>SMC</option><option>Trend</option><option>Examples</option></select></div><div style="font-size:11px;color:#787b86">Attach = show on chart • Load = edit • Trash = delete</div><div id="seescriptList" style="margin-top:6px"></div><hr><b>Output</b><div id="seescriptOut" style="background:#0f121a;padding:8px;border-radius:6px;margin:6px 0;white-space:pre-wrap">—</div><div style="color:#787b86;line-height:1.5;margin-top:10px">Functions: <b style="color:#d1d4dc">ema, sma, wma, rsi, atr, stoch, crossUp, crossDown</b><br>Draw: <b style="color:#d1d4dc">line(), mark(), zone()</b><br>Data: <b style="color:#d1d4dc">close, open, high, low, volume</b></div></div></div></div>
-</div>
 <aside id="watchlistPanel">
 <h3>Watchlist <span id="watchlistCount" class="count"></span><button id="wlAdd" title="Add symbol to watchlist">+</button><span id="wlBroker" class="wlBroker"></span><button id="wlCollapse" title="Hide watchlist">›</button></h3>
 <div class="wlCols"><span>Symbol</span><span>Last</span><span>Chg</span><span>Chg%</span></div>
@@ -328,14 +329,14 @@ mark(crossDown(fast, slow), label="SELL", color="red")</textarea></div>
   <div class="symDialogHint">Click = current chart &nbsp;·&nbsp; Shift+click = new tab &nbsp;·&nbsp; ↑↓ navigate &nbsp;·&nbsp; Enter select &nbsp;·&nbsp; Esc close &nbsp;·&nbsp; Ctrl+K reopen &nbsp;·&nbsp; ★ = watchlist</div>
 </div></div>
 
-<script src="js/01-Api.js?v=FIX-2026-12-10-FLOATING-v3-SEELANG"></script>
-<script src="js/02-Live.js?v=FIX-2026-12-10-FLOATING-v3-SEELANG"></script>
-<script src="js/03-Tabs.js?v=FIX-2026-12-10-FLOATING-v3-SEELANG"></script>
-<script src="js/04-Core.js?v=FIX-2026-12-10-FLOATING-v3-SEELANG"></script>
-<script src="js/05-Data.js?v=FIX-2026-12-10-FLOATING-v3-SEELANG"></script>
-<script src="js/06-Drawings.js?v=FIX-2026-12-10-FLOATING-v3-SEELANG"></script>
-<script src="js/07-Toolbar.js?v=FIX-2026-12-10-FLOATING-v3-SEELANG"></script>
-<script src="js/08-Init.js?v=FIX-2026-12-10-FLOATING-v3-SEELANG"></script>
+<script src="js/01-Api.js?v=FIX-2026-12-10-BACKUP-FIX1"></script>
+<script src="js/02-Live.js?v=FIX-2026-12-10-BACKUP-FIX1"></script>
+<script src="js/03-Tabs.js?v=FIX-2026-12-10-BACKUP-FIX1"></script>
+<script src="js/04-Core.js?v=FIX-2026-12-10-BACKUP-FIX1"></script>
+<script src="js/05-Data.js?v=FIX-2026-12-10-BACKUP-FIX1"></script>
+<script src="js/06-Drawings.js?v=FIX-2026-12-10-BACKUP-FIX1"></script>
+<script src="js/07-Toolbar.js?v=FIX-2026-12-10-BACKUP-FIX1"></script>
+<script src="js/08-Init.js?v=FIX-2026-12-10-BACKUP-FIX1"></script>
 
 <div id="accountsDialog" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;align-items:center;justify-content:center">
   <div class="accMD" style="background:#1e222d;border:1px solid #363c4e;border-radius:10px;width:880px;max-width:96vw;max-height:92vh;overflow:hidden;display:flex;flex-direction:column">

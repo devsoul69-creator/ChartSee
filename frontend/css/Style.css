@@ -14,13 +14,13 @@ button.buy{background:#089981;color:#fff} button.sell{background:#f23645;color:#
 /* WORKSPACE - flex row, no grid wrapping */
 #workspace{flex:1;display:flex;min-height:0}
 /* LEFT - 240px */
-#left{width:240px;flex:0 0 240px;background:#131722;border-right:1px solid #2a2e39;overflow-y:auto;padding:10px}
+#left{display:none!important;width:0!important;flex:0 0 0!important;padding:0!important;border:none!important;overflow:hidden!important}
 #left h3{font-size:12px;margin:14px 0 6px;color:#fff;text-transform:uppercase;letter-spacing:.04em}
 #left h3:first-child{margin-top:0}
 .sym{padding:7px 8px;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between;font-size:12px} .sym:hover{background:#1e222d} .sym.active{background:#2962ff;color:#fff}
 .chk{display:flex;gap:6px;align-items:center;font-size:12px;padding:3px 0}
 .legend{font-size:11px;color:#787b86;line-height:1.5;margin-top:8px}
-/* CENTER - flex column: chart + seelang */
+/* CENTER - flex column: chart + seescript */
 #center{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
 #chartWrap{flex:1;position:relative;background:#131722;min-height:0;overflow:hidden}
 #indPanes{display:none;flex:0 0 auto;flex-direction:column;background:#131722;border-top:1px solid #2a2e39;min-height:0}
@@ -30,14 +30,20 @@ button.buy{background:#089981;color:#fff} button.sell{background:#f23645;color:#
 canvas{width:100%;height:100%;display:block;cursor:crosshair}
 /* PERMANENT FIX 2026-12-09: duplicate #chartInfo removed - single definition below owns it. Duplicate caused two different pills to fight. */
 #crossLabel{position:absolute;top:8px;right:76px;background:#2962ff;color:#fff;padding:3px 6px;border-radius:4px;font-size:11px;display:none;z-index:2}
-/* SEELANG - docked inside center, 300px when open, 0 when closed */
-#seelangPanel{display:none;flex:0 0 300px;border-top:2px solid #2962ff;background:#1e222d;flex-direction:column;min-height:0}
-#seelangPanel.open{display:flex}
-.seesHead{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#131722;border-bottom:1px solid #2a2e39}
-.seesBody{display:flex;flex:1;min-height:0}
-.seesEditor{flex:1;display:flex;flex-direction:column;min-width:0}
+/* SEESCRIPT - docked inside center, 300px when open, 0 when closed */
+/* STEP1 2026-12-10: SeeLang docked RIGHT, 420px wide, full height, not below chart. Locked at 8d526c4. */
+#seescriptPanel{display:none;flex:0 0 420px;width:420px;border-left:2px solid #2962ff;background:#1e222d;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+#seescriptPanel.open{display:flex}
+.seesHead{display:flex;flex-direction:column;gap:6px;padding:8px 12px;background:#131722;border-bottom:1px solid #2a2e39}
+.seesHeadRow{display:flex;align-items:center;gap:8px}
+.seesHeadActions button{flex:1;padding:7px 6px;font-size:12px;white-space:nowrap}
+.seesHeadActions .primary{flex:1.4}
+#seescriptHide,#seescriptClose{width:28px;height:28px;padding:0;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;flex:0 0 28px}
+#seescriptClose{background:#2a3140}
+.seesBody{display:flex;flex:1;min-height:0;flex-direction:column;overflow-y:auto}
+.seesEditor{flex:0 0 55%;display:flex;flex-direction:column;min-width:0;min-height:0}
 .seesEditor textarea{flex:1;width:100%;background:#0f121a;color:#d1d4dc;border:none;padding:10px;font-family:Consolas,Monaco,monospace;font-size:13px;line-height:1.5;resize:none;outline:none}
-.seesSide{width:280px;flex:0 0 280px;border-left:1px solid #2a2e39;overflow-y:auto;padding:8px 10px;font-size:12px}
+.seesSide{width:auto;flex:1 1 auto;border-left:none;border-top:1px solid #2a2e39;overflow-y:auto;padding:8px 10px;font-size:12px;min-height:0}
 #drawToolbar{width:40px;flex:0 0 40px;background:#131722;border-right:1px solid #2a2e39;display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:4px} #drawToolbar button{width:30px;height:30px;padding:0;font-size:15px;border-radius:6px;background:transparent;border:1px solid transparent} #drawToolbar button.active{background:#2962ff;color:#fff} #indDialog{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:100;align-items:center;justify-content:center} #indDialog.open{display:flex} .indBox{background:#fff;color:#111;width:720px;max-width:94vw;height:560px;max-height:90vh;border-radius:12px;display:flex;flex-direction:column;overflow:hidden} .indSearch{margin:14px 20px 0;display:flex;gap:8px} .indSearch input{flex:1;background:#f0f3fa;border:1px solid #e0e3eb;color:#111;padding:10px 12px;border-radius:8px} .indBody{display:flex;flex:1;min-height:0;margin-top:12px} .indNav{width:190px;flex:0 0 190px;border-right:1px solid #e0e3eb;padding:0 12px;overflow-y:auto;font-size:13px} .indNav div{padding:8px 10px;border-radius:6px;cursor:pointer} .indNav div.active{background:#f0f3fa;font-weight:700} .indList{flex:1;overflow-y:auto;padding:0 12px 12px} .indRow{display:flex;align-items:center;gap:8px;padding:10px 8px;border-bottom:1px solid #f0f3fa} .indRow:hover{background:#f8f9fd}
 /* RIGHT - Order Ticket, 320px, hidden by default */
 #right{width:320px;flex:0 0 320px;background:#131722;border-left:1px solid #2a2e39;overflow-y:auto;padding:12px;display:none}
@@ -185,17 +191,17 @@ button.sell{background:var(--down);border-color:var(--down);color:#fff}
 .dialogBox h3{font-size:14px;letter-spacing:.01em}
 .dialogBox label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#5d6474}
 .dialogBox hr{border:0;border-top:1px solid var(--line)}
-#seelangPanel{background:var(--panel);border-top-color:var(--accent)}
+#seescriptPanel{background:var(--panel);border-left-color:var(--accent)}
 .seesHead{background:var(--panel);border-bottom:1px solid var(--line)}
 .seesEditor textarea{background:#090c11;font-size:12px}
 .seesSide{border-left-color:var(--line);background:var(--panel)}
-#seelangPanel .primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+#seescriptPanel .primary{background:var(--accent);color:#fff;border-color:var(--accent)}
 #quickResults>div:hover{background:var(--panel3)}
 #drawProps{background:var(--panel2)!important;border-color:var(--line)!important;border-radius:8px!important;padding:10px!important}
 #drawProps input[type=text]{width:100%}
 #drawingsList .drow{display:flex;gap:6px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:6px;margin-top:6px;cursor:pointer}#drawingsList .drow.sel{background:var(--accent);color:#fff}#drawingsList .drow select{width:118px}#drawingsList .drow .pts{flex:1;font-size:11px;opacity:.85}
-#left::-webkit-scrollbar,#seelangPanel ::-webkit-scrollbar,#right::-webkit-scrollbar{width:8px;height:8px}
-#left::-webkit-scrollbar-thumb,#seelangPanel ::-webkit-scrollbar-thumb,#right::-webkit-scrollbar-thumb{background:#2a3140;border-radius:8px}
+#left::-webkit-scrollbar,#seescriptPanel ::-webkit-scrollbar,#right::-webkit-scrollbar{width:8px;height:8px}
+#left::-webkit-scrollbar-thumb,#seescriptPanel ::-webkit-scrollbar-thumb,#right::-webkit-scrollbar-thumb{background:#2a3140;border-radius:8px}
 @media(max-width:1100px){#left{width:230px;flex-basis:230px}#tabHint{display:none}}
 @media(max-width:900px){#left{display:none}#right{width:100%;flex:0 0 100%}#tabHint{display:none}}
 
@@ -548,7 +554,7 @@ body{font-variant-numeric:tabular-nums}
 .symRowPrice{font-size:13px;color:#d1d4dc}
 .symDialogHint{padding:8px 16px;font-size:11px;color:#787b86;border-top:1px solid #2a2e39}
 
-/* Watchlist on the right, toggleable */
+/* Watchlist on the right, toggleable (TradingView-style) */
 #watchlistPanel{width:240px;flex:0 0 240px;background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:12px 12px 24px}
 #watchlistPanel h3{font-size:10px;margin:18px 0 7px;color:#9ba1b0;text-transform:uppercase;letter-spacing:.11em;font-weight:600;display:flex;align-items:center;gap:6px}
 #watchlistPanel h3:first-child{margin-top:0}
@@ -655,5 +661,5 @@ button.accDanger:hover{background:rgba(244,67,54,.12);color:#f44336}
 .acctCard.collapsed #acctCardToggle{transform:rotate(-90deg)}
 #acctCardToggle{display:inline-block;transition:transform .15s}
 
-/* FIX 2026-12-10: #left is hidden - overlays are SeeLang scripts, not left checkboxes */
-#left{display:none !important; width:0 !important; flex:0 0 0 !important; padding:0 !important; border:0 !important; overflow:hidden !important;}
+/* STEP1-FIX2 2026-12-10: #left permanently hidden - no toggle, no purpose. Locked at 8d526c4. */
+#left{display:none!important;width:0!important;flex:0 0 0!important;padding:0!important;border:none!important}
