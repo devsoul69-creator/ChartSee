@@ -137,7 +137,23 @@ try{
 document.addEventListener('keydown',e=>{ try{ if((e.ctrlKey||e.metaKey) && e.key && e.key.toLowerCase()==='k'){ e.preventDefault(); let _d=document.getElementById('symDialog'); if(_d && _d.classList.contains('open')){ if(typeof closeSymDialog==='function') closeSymDialog(); } else if(typeof openSymDialog==='function'){ let _v=document.getElementById('symbol'); openSymDialog(_v?_v.value:''); } } }catch(err){} });
 
 /* FIX-Close-Display 2026-12-10 (locked at 8d526c4): panel visible even when open=false, so set style.display directly. */
-document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ var pp=document.getElementById('seescriptPanel'); if(pp){ pp.classList.remove('open'); pp.style.display='none'; } } });
+document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ var pp=document.getElementById('seescriptPanel'); var rl=document.getElementById('seescriptRail'); if(pp){ pp.classList.remove('open'); pp.style.display='none'; } if(rl){ rl.classList.add('show'); rl.style.display='flex'; } } });
 /* FIX-Toggle-Delegation 2026-12-10 (locked at 8d526c4): Toggle button recreated after Init, so direct handler lost. Use document delegation. */
-/* FIX-Toggle-Delegation v2 2026-12-10: capture + stopPropagation so old 05-Data.js handler does NOT double-toggle. */
-document.addEventListener('mousedown',function(e){ var tg=e.target&&e.target.closest?e.target.closest('#seescriptToggle'):null; if(tg){ var pp=document.getElementById('seescriptPanel'); if(!pp) return; var willOpen=!pp.classList.contains('open'); pp.classList.toggle('open'); pp.style.display=willOpen?'flex':'none'; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); return; } var cl=e.target&&e.target.closest?e.target.closest('#seescriptClose'):null; var hd=e.target&&e.target.closest?e.target.closest('#seescriptHide'):null; if(cl||hd){ var pp2=document.getElementById('seescriptPanel'); if(pp2){ pp2.classList.remove('open'); pp2.style.display='none'; } e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } },true);
+/* FIX3 2026-12-10: Hide = rail, Close = fully close, Toggle = open/rail, Rail = reopen. */
+document.addEventListener('mousedown',function(e){
+  var tg=e.target&&e.target.closest?e.target.closest('#seescriptToggle'):null;
+  var rlBtn=e.target&&e.target.closest?e.target.closest('#seescriptRail'):null;
+  var cl=e.target&&e.target.closest?e.target.closest('#seescriptClose'):null;
+  var hd=e.target&&e.target.closest?e.target.closest('#seescriptHide'):null;
+  var pp=document.getElementById('seescriptPanel');
+  var rl=document.getElementById('seescriptRail');
+  function showRail(){ if(rl){ rl.classList.add('show'); rl.style.display='flex'; } }
+  function hideRail(){ if(rl){ rl.classList.remove('show'); rl.style.display='none'; } }
+  function openPanel(){ if(pp){ pp.classList.add('open'); pp.style.display='flex'; } hideRail(); }
+  function hideToRail(){ if(pp){ pp.classList.remove('open'); pp.style.display='none'; } showRail(); }
+  function closePanel(){ if(pp){ pp.classList.remove('open'); pp.style.display='none'; } hideRail(); }
+  if(rlBtn){ openPanel(); e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); return; }
+  if(tg){ if(!pp) return; var isOpen=pp.classList.contains('open')&&pp.style.display!=='none'; if(isOpen){ hideToRail(); } else { openPanel(); } e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); return; }
+  if(hd){ hideToRail(); e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); return; }
+  if(cl){ closePanel(); e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); return; }
+},true);

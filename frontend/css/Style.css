@@ -663,3 +663,9 @@ button.accDanger:hover{background:rgba(244,67,54,.12);color:#f44336}
 
 /* STEP1-FIX2 2026-12-10: #left permanently hidden - no toggle, no purpose. Locked at 8d526c4. */
 #left{display:none!important;width:0!important;flex:0 0 0!important;padding:0!important;border:none!important}
+
+/* STEP1-FIX3 2026-12-10: SeeLang Hide = collapse to thin rail, not vanish. Like Watchlist rail. Locked at e1040b1. */
+#seescriptRail{display:none;flex:0 0 28px;width:28px;background:#1e222d;color:#d1d4dc;border:none;border-left:1px solid #2a2e39;cursor:pointer;writing-mode:vertical-rl;text-orientation:mixed;font-size:11px;letter-spacing:.08em;align-items:center;justify-content:center;padding:10px 0}
+#seescriptRail.show{display:flex}
+#seescriptRail:hover{background:#2962ff;color:#fff}
+
