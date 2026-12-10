@@ -132,3 +132,14 @@ try{
   let _wlc=$('wlCollapse'); if(_wlc) _wlc.onclick=()=>{ try{ localStorage.setItem('chartsee_wl_hidden','1'); }catch(e){} _applyWl(); };
   let _wle=$('wlExpand'); if(_wle) _wle.onclick=()=>{ try{ localStorage.setItem('chartsee_wl_hidden','0'); }catch(e){} _applyWl(); };
 }catch(e){}
+
+/* BACKUP-FIX1 2026-12-10: Ctrl+K backup in 08-Init (last file, always runs). */
+document.addEventListener('keydown',e=>{ try{ if((e.ctrlKey||e.metaKey) && e.key && e.key.toLowerCase()==='k'){ e.preventDefault(); let _d=document.getElementById('symDialog'); if(_d && _d.classList.contains('open')){ if(typeof closeSymDialog==='function') closeSymDialog(); } else if(typeof openSymDialog==='function'){ let _v=document.getElementById('symbol'); openSymDialog(_v?_v.value:''); } } }catch(err){} });
+
+/* FIX-Close-Display 2026-12-10: panel visible even when open=false, so set style.display directly. */
+document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ var pp=document.getElementById('seescriptPanel'); if(pp){ pp.classList.remove('open'); pp.style.display='none'; } } });
+try{ var _c=document.getElementById('seescriptClose'); if(_c){ _c.addEventListener('mousedown',function(){ var pp=document.getElementById('seescriptPanel'); if(pp){ pp.classList.remove('open'); pp.style.display='none'; } }); } }catch(e){} 
+try{ var _t=document.getElementById('seescriptToggle'); if(_t){ _t.addEventListener('mousedown',function(){ var pp=document.getElementById('seescriptPanel'); if(!pp) return; var willOpen=!pp.classList.contains('open'); pp.classList.toggle('open'); pp.style.display=willOpen?'flex':'none'; }); } }catch(e){} 
+
+/* FIX-Toggle-Delegation 2026-12-10: Toggle button recreated after Init, so direct handler lost. Use document delegation. */
+document.addEventListener('mousedown',function(e){ var tg=e.target&&e.target.closest?e.target.closest('#seescriptToggle'):null; if(tg){ var pp=document.getElementById('seescriptPanel'); if(!pp) return; var willOpen=!pp.classList.contains('open'); pp.classList.toggle('open'); pp.style.display=willOpen?'flex':'none'; e.preventDefault(); } var cl=e.target&&e.target.closest?e.target.closest('#seescriptClose'):null; if(cl){ var pp2=document.getElementById('seescriptPanel'); if(pp2){ pp2.classList.remove('open'); pp2.style.display='none'; } e.preventDefault(); } });
